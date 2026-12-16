@@ -1020,3 +1020,7 @@ dialog label:has(input[name=renotify]){text-decoration:none;color:inherit;border
 .dash .tile > *{justify-self:start;text-align:left;width:100%}
 .mebar .between{flex-wrap:wrap;gap:10px}
 @media (max-width:670px){.mebar .between strong{width:100%}.crewgrid{grid-template-columns:1fr}}
+.login form{display:grid;gap:8px}
+.login form button{justify-self:start}
+.linkish{background:none!important;text-decoration:underline;padding:4px 0!important;color:#0e8f8a}
+.login label{padding:0;border:0;margin-top:8px;font-weight:650;color:#10354f}

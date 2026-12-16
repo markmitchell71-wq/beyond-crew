@@ -269,6 +269,8 @@ const Photo = ({ path, alt }: { path: string; alt: string }) => {
 };
 function App() {
   const [sending, setSending] = useState(false);
+  const [needPw, NP] = useState(false);
+  const [hasPw, HP] = useState(false);
   const [id, I] = useState(demo ? "0" : ""),
     [members, A] = useState<any[]>(demoCrew),
     [rows, R] = useState<any[]>(demo ? read("preview2") || example : []),
@@ -341,8 +343,10 @@ function App() {
         T("On the Ship");
         Y(false);
       } else if (s?.user) {
-        S("");
+        if (event !== "TOKEN_REFRESHED") S("");
         I(s.user.id);
+        HP(!!s.user.user_metadata?.has_password);
+        NP(event === "PASSWORD_RECOVERY" || !s.user.user_metadata?.has_password);
       } else if (!navigator.onLine && read("sailing")) I(read("sailing").id);
     });
     return () => {
@@ -910,7 +914,50 @@ function App() {
           ))}
         </div>
       )}
-      {!me ? (
+      {db && id && needPw ? (
+        <article className="pad login">
+          <h2>Create your password</h2>
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const f = new FormData(e.currentTarget);
+              const pw = String(f.get("password") || "");
+              if (pw.length < 6) return S("Use at least 6 characters.");
+              if (pw !== String(f.get("confirm") || "")) return S("The two passwords don't match.");
+              setSending(true);
+              const r = await db!.auth.updateUser({ password: pw, data: { has_password: true } });
+              setSending(false);
+              if (r.error)
+                return S(
+                  /same/i.test(r.error.message)
+                    ? "That's already your password. Pick a new one or tap Keep current password."
+                    : "Could not save your password. Try again.",
+                );
+              NP(false);
+              HP(true);
+              S("Password saved. Next time, sign in with your email and this password.");
+            }}
+          >
+            <p>
+              One quick step: pick a password you'll remember. From now on you just sign in with
+              your email and password. No more emails.
+            </p>
+            <label htmlFor="pw1">Password (6 or more characters)</label>
+            <input id="pw1" type="password" name="password" autoComplete="new-password" minLength={6} required />
+            <label htmlFor="pw2">Type it again</label>
+            <input id="pw2" type="password" name="confirm" autoComplete="new-password" minLength={6} required />
+            <button disabled={sending} className="primary">
+              {sending ? "Saving…" : "Save password"}
+            </button>
+            {hasPw && (
+              <button type="button" className="ghost fit" onClick={() => { NP(false); S(""); }}>
+                Keep current password
+              </button>
+            )}
+          </form>
+          <p role="status">{msg}</p>
+        </article>
+      ) : !me ? (
         <article className="pad login">
           <h2>Crew sign-in</h2>
           {!db ? (
@@ -921,38 +968,35 @@ function App() {
             <form
               onSubmit={async (e) => {
                 e.preventDefault();
-                const email = String(
-                  new FormData(e.currentTarget).get("email"),
-                );
+                const f = new FormData(e.currentTarget);
+                const email = String(f.get("email") || "").trim();
+                const forgot = (e.nativeEvent as SubmitEvent).submitter?.getAttribute("name") === "forgot";
                 if (sending) return;
                 setSending(true);
                 S("");
                 try {
-                  const r = await db!.auth.signInWithOtp({
-                    email,
-                    options: {
-                      shouldCreateUser: false,
-                      emailRedirectTo: siteLink,
-                    },
-                  });
-                  S(
-                    r.error
-                      ? "Check your invitation and try again."
-                      : "Check your email for a sign-in link.",
-                  );
+                  if (forgot) {
+                    if (!email) return S("Enter your email first, then tap Forgot password.");
+                    const r = await db!.auth.resetPasswordForEmail(email, { redirectTo: siteLink });
+                    S(r.error ? "Could not send the reset email. Try again in a few minutes." : "Check your email for a link to set a new password.");
+                  } else {
+                    const r = await db!.auth.signInWithPassword({
+                      email,
+                      password: String(f.get("password") || ""),
+                    });
+                    if (r.error)
+                      S(
+                        "That email and password don't match. First time here? Use the link in your invitation email. Forgot it? Tap Forgot password.",
+                      );
+                  }
                 } catch {
-                  S(
-                    "Could not send the link. Check your connection and try again.",
-                  );
+                  S("Could not reach the server. Check your connection and try again.");
                 } finally {
                   setSending(false);
                 }
               }}
             >
-              <p>
-                Use the email on your crew invitation. Open the link in your
-                inbox to see our plans, RSVP and share photos.
-              </p>
+              <p>Sign in with the email from your invitation and the password you created.</p>
               <label htmlFor="crew-email">Email address</label>
               <input
                 id="crew-email"
@@ -962,8 +1006,13 @@ function App() {
                 required
                 placeholder="Invited email address"
               />
+              <label htmlFor="crew-pw">Password</label>
+              <input id="crew-pw" type="password" name="password" autoComplete="current-password" />
               <button disabled={sending} className="primary">
-                {sending ? "Sending…" : "Email me a sign-in link"}
+                {sending ? "One moment…" : "Sign in"}
+              </button>
+              <button type="submit" name="forgot" formNoValidate className="ghost fit linkish" disabled={sending}>
+                Forgot password?
               </button>
             </form>
           )}
@@ -999,6 +1048,9 @@ function App() {
                     ? "Connected"
                     : "Saved itinerary only · read only"}
                 </span>
+                <button className="ghost fit" onClick={() => NP(true)}>
+                  Change password
+                </button>
                 <button onClick={() => db!.auth.signOut({ scope: "local" })}>
                   Sign out
                 </button>
