@@ -432,6 +432,11 @@ function App() {
           )}
         </>
       )}
+      {r.kind === "feedback" && (
+        <small>
+          {r.data.type || "Idea"} · {r.data.status || "Open"}
+        </small>
+      )}
       {r.kind === "cost" && (
         <p>
           {name(r.owner)} paid {money(r.data.cents)} · Split with{" "}
@@ -487,6 +492,7 @@ function App() {
     "Board",
     "Photos",
     "Expenses",
+    "Feedback",
     "Updates",
     ...(admin ? ["Admin"] : []),
   ];
@@ -859,6 +865,39 @@ function App() {
                     </>
                   );
                 })()}
+              {tab === "Feedback" && (
+                <>
+                  <div className="title">
+                    <h2>Feedback</h2>
+                    <button
+                      className="primary"
+                      disabled={locked}
+                      onClick={() => edit("feedback")}
+                    >
+                      <Plus />
+                      Feedback
+                    </button>
+                  </div>
+                  <article className="pad">
+                    <p>
+                      What's working, what's confusing, what's missing? Every
+                      idea helps.
+                    </p>
+                    <small>
+                      {list("feedback").filter((r) => r.data.status !== "Done")
+                        .length}{" "}
+                      open · {list("feedback").length} total
+                    </small>
+                  </article>
+                  <article>
+                    {list("feedback").length ? (
+                      list("feedback").map(item)
+                    ) : (
+                      <p className="pad">No feedback yet.</p>
+                    )}
+                  </article>
+                </>
+              )}
               {tab === "Updates" && (
                 <>
                   <div className="title">
@@ -890,6 +929,7 @@ function App() {
                                 cost: "Expense",
                                 event: "Plan",
                                 photo: "Photo",
+                                feedback: "Feedback",
                               }[r.kind as "day"] ||
                               "Update"}{" "}
                             · {stamp(r.changed)}
@@ -1093,6 +1133,7 @@ function App() {
                         photo: "Add photo",
                         cost: "Expense I paid",
                         cabin: "My cabin",
+                        feedback: "Share feedback",
                       }[kind as "event"]
                     }
                   </h2>
@@ -1135,7 +1176,38 @@ function App() {
                       <input name="place" defaultValue={d.place} />
                     </>
                   )}
-                  {["event", "post", "notice"].includes(kind) && (
+                  {kind === "feedback" && (
+                    <>
+                      Type
+                      <select name="type" defaultValue={d.type || "Idea"}>
+                        {["Idea", "Bug", "Question", "Other"].map((x) => (
+                          <option key={x}>{x}</option>
+                        ))}
+                      </select>
+                      {admin ? (
+                        <>
+                          Status
+                          <select
+                            name="status"
+                            defaultValue={d.status || "Open"}
+                          >
+                            {["Open", "Planned", "Done", "Won't do"].map(
+                              (x) => (
+                                <option key={x}>{x}</option>
+                              ),
+                            )}
+                          </select>
+                        </>
+                      ) : (
+                        <input
+                          type="hidden"
+                          name="status"
+                          value={d.status || "Open"}
+                        />
+                      )}
+                    </>
+                  )}
+                  {["event", "post", "notice", "feedback"].includes(kind) && (
                     <>
                       Notes
                       <textarea

@@ -66,8 +66,15 @@ await sql(
     b +
     ":1','mine','{}'),('post:3','post','{}')",
 );
+await sql(
+  `insert into trip(id,kind,data) values ('feedback:1','feedback','{"status":"Open"}')`,
+);
+await assert.rejects(
+  sql(`update trip set owner='${a}' where id='feedback:1'`),
+);
 await login(a);
-assert.equal(await count(), 6);
+assert.equal(await count(), 7);
+await sql(`update trip set data='{"status":"Done"}' where id='feedback:1'`);
 await sql("set role anon");
 await assert.rejects(sql("select * from trip"));
 await assert.rejects(sql("select * from crew"));

@@ -18,7 +18,7 @@ create policy members on public.crew for select to authenticated using(public.on
 create table public.trip (
  id text primary key check(length(id) between 1 and 160),
  owner uuid not null default auth.uid() references public.crew(id),
- kind text not null check(kind in ('day','event','reply','post','task','mine','cost','photo','notice','cover','cabin')),
+ kind text not null check(kind in ('day','event','reply','post','task','mine','cost','photo','notice','cover','cabin','feedback')),
  data jsonb not null check(jsonb_typeof(data)='object' and octet_length(data::text)<16384),
  changed timestamptz not null default now(),
  check(case when kind in ('reply','mine') then starts_with(id,kind||':'||owner::text||':') else starts_with(id,kind||':') end)
