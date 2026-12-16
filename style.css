@@ -1176,3 +1176,16 @@ html[data-theme=dark] .hero .bowl small{color:#ffd36e}
 html[data-theme=dark] .danger{color:#ff8fb1}
 @media (max-width:670px){.bowl{margin:10px 0 0}}
 @media (prefers-reduced-motion: reduce){.bowl .ball{animation:none}}
+/* Super Bowl teaser: bottom-right corner of the header banner */
+.hero .bowl{position:absolute;right:18px;bottom:18px;margin:0;z-index:3}
+@media (max-width:670px){
+  .hero .bowl{right:10px;bottom:12px;padding:6px 12px 6px 8px;gap:8px;border-width:1.5px}
+  .hero .bowl .ball{width:30px;height:20px}
+  .hero .bowl b{font-size:12px}
+  .hero .bowl small{display:none}
+}
+/* credits */
+.credits{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 16px;margin:40px 0 calc(24px + env(safe-area-inset-bottom));padding-top:16px;border-top:1px solid #cfe2f3;font-size:12px;color:#5b7385}
+html[data-theme=dark] .credits{border-color:#24405c;color:#8ea6bb}
+@media (max-width:670px){.hero .bowl .xl{display:none}}
+.bowl b,.bowl small{white-space:nowrap}

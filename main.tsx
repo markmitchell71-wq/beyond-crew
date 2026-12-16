@@ -38,6 +38,9 @@ const url = import.meta.env.VITE_SUPABASE_URL,
   key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 const db = !demo && url && key ? createClient(url, key) : null;
 
+// Version 1.0 launch: setup and test activity before this moment never counts as an update.
+const LAUNCH = "2026-12-16T17:40:00";
+const VERSION = "1.0";
 const SITE_NAMES: Record<string, string> = {
   "myvacaya.com": "VACAYA",
   "getready.myvacaya.com": "VACAYA guide",
@@ -762,7 +765,7 @@ function App() {
   const changes = rows
     .filter(
       (r) =>
-        r.changed > seen &&
+        r.changed > (seen > LAUNCH ? seen : LAUNCH) &&
         !["cabin", "mine", "profile", "status", "vote", "upvote"].includes(r.kind),
     )
     .sort((a, b) => b.changed.localeCompare(a.changed));
@@ -1079,7 +1082,9 @@ function App() {
             <path d="M24 16 V24 M28 16 V24 M32 16 V24 M36 16 V24 M40 16 V24" stroke="#fff" strokeWidth="2" />
           </svg>
           <span>
-            <b>Super Bowl LXI at sea</b>
+            <b>
+              Super Bowl<span className="xl"> LXI at sea</span>
+            </b>
             <small>Feb 14 · 6:30 PM kickoff · Grand Plaza</small>
           </span>
         </button>
@@ -2260,6 +2265,10 @@ function App() {
           </dialog>
         </>
       )}
+      <footer className="credits">
+        <span>Daddies Ahoy! · v{VERSION}</span>
+        <span>Created by BeachBear 🐻 · © 2027 All rights reserved</span>
+      </footer>
     </main>
   );
 }
