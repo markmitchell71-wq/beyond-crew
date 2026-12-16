@@ -39,6 +39,7 @@ Deno.serve(async (req) => {
     const name = String(body.name || "").trim();
     const email = String(body.email || "").trim().toLowerCase();
     const id = String(body.id || "");
+    const cabin = String(body.cabin || "").trim().slice(0, 12) || null;
 
     if (action === "list") {
       const [{ data: crew }, { data: users }] = await Promise.all([
@@ -74,7 +75,7 @@ Deno.serve(async (req) => {
         if (!found) return reply({ error: "Invite failed: " + inv.error.message }, 400);
         uid = found.id;
       } else uid = inv.data.user.id;
-      const { error } = await admin.from("crew").upsert({ id: uid, name, admin: false, active: true });
+      const { error } = await admin.from("crew").upsert({ id: uid, name, cabin, admin: false, active: true });
       if (error) return reply({ error: "Could not add to crew: " + error.message }, 400);
       return reply({ ok: true, message: inv.error ? `${name} already had a login. Added to the crew.` : `Invitation sent to ${email}.` });
     }
@@ -91,11 +92,11 @@ Deno.serve(async (req) => {
       return reply({ ok: true, message: `Invitation re-sent to ${u.user.email}.` });
     }
 
-    if (action === "rename") {
+    if (action === "rename" || action === "update") {
       if (!name || name.length > 40) return reply({ error: "Enter a name (up to 40 letters)." }, 400);
-      const { error } = await admin.from("crew").update({ name }).eq("id", id);
+      const { error } = await admin.from("crew").update({ name, cabin }).eq("id", id);
       if (error) return reply({ error: "That name is taken or invalid." }, 400);
-      return reply({ ok: true, message: "Name updated." });
+      return reply({ ok: true, message: "Saved." });
     }
 
     if (action === "pause" || action === "resume") {
