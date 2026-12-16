@@ -368,6 +368,41 @@ const example = demo
       },
     ]
   : [];
+const faceCache = new Map<string, string>();
+const Face = ({ path, name }: { path?: string; name: string }) => {
+  const [src, S] = useState(path ? faceCache.get(path) || "" : "");
+  useEffect(() => {
+    if (!path) return S("");
+    if (faceCache.has(path)) return S(faceCache.get(path)!);
+    let active = true;
+    const done = (u: string) => {
+      faceCache.set(path, u);
+      if (active) S(u);
+    };
+    if (demo) done(path);
+    else
+      db!.storage
+        .from("crew")
+        .download(path)
+        .then(({ data }) => data && done(URL.createObjectURL(data)));
+    return () => {
+      active = false;
+    };
+  }, [path]);
+  return src ? <img src={src} alt={name} /> : <b>{name[0]}</b>;
+};
+async function shrink(file: File, max = 600): Promise<File> {
+  const bmp = await createImageBitmap(file);
+  const k = Math.min(1, max / Math.min(bmp.width, bmp.height));
+  const side = Math.round(Math.min(bmp.width, bmp.height) * k);
+  const c = document.createElement("canvas");
+  c.width = c.height = side;
+  const sx = (bmp.width - Math.min(bmp.width, bmp.height)) / 2;
+  const sy = (bmp.height - Math.min(bmp.width, bmp.height)) / 2;
+  c.getContext("2d")!.drawImage(bmp, sx, sy, Math.min(bmp.width, bmp.height), Math.min(bmp.width, bmp.height), 0, 0, side, side);
+  const blob: Blob = await new Promise((r, j) => c.toBlob((b) => (b ? r(b) : j()), "image/jpeg", 0.85));
+  return new File([blob], "selfie.jpg", { type: "image/jpeg" });
+}
 const Photo = ({ path, alt }: { path: string; alt: string }) => {
   const [src, S] = useState("");
   useEffect(() => {
@@ -426,6 +461,9 @@ function App() {
     [scope, F] = useState("task"),
     [now, N] = useState(Date.now());
   const dialog = useRef<HTMLDialogElement>(null);
+  const [selfieTick, setSelfieTick] = useState(0);
+  const nudged =
+    selfieTick > 0 || Date.now() - Number(local.getItem("selfieLater:" + id) || 0) < 3 * 864e5;
   const me = members.find((x) => x.id === id),
     admin = me?.admin;
   const crewList = members.filter((m) => m.active !== false);
@@ -446,6 +484,15 @@ function App() {
   const goingTo = (uid: string, ev: any) => {
     const a = answerOf(uid, ev);
     return a === "In" || a === "Maybe" || (ev.owner === uid && a !== "Pass");
+  };
+  const faceOf = (m: any) => <Face path={latest("profile", m.id)?.data?.path} name={m.name || "?"} />;
+  const removeRow = async (r: any) => {
+    if (!confirm("Remove this item?")) return;
+    const n = r.data.notified;
+    if (r.kind === "event" && r.data.meetup && (n === "all" || n?.length) &&
+      confirm("Email the crew that this meetup is cancelled?"))
+      await notify(r.id, "cancel");
+    save(r.kind, {}, r.id, true);
   };
   const openPerson = (uid: string) => {
     P(uid);
@@ -649,7 +696,7 @@ function App() {
       d.split = f.getAll("split");
       if (!d.split.length) return S("Choose at least one person.");
     }
-    const file = f.get("file") as File | null;
+    let file = f.get("file") as File | null;
     const hasFile = !!file && file.size > 0;
     if (kind === "poll") {
       d.options = v("options")
@@ -662,6 +709,13 @@ function App() {
     if (["outfit", "profile"].includes(kind) && !hasFile) {
       delete d.file;
       if (modal.data?.path) d.path = modal.data.path;
+    }
+    if (kind === "profile" && hasFile && file) {
+      try {
+        file = await shrink(file);
+      } catch {
+        return S("That photo couldn't be read. Try a JPEG or PNG.");
+      }
     }
     if (kind === "photo" || (["outfit", "profile"].includes(kind) && hasFile)) {
       if (!file) return S("Choose a photo.");
@@ -1001,7 +1055,7 @@ function App() {
           {me && !demo && (
             <details className="menu">
               <summary aria-label="Account menu">
-                <span className={"me-dot" + (online && synced ? "" : " off")}>{me.name[0]}</span>
+                <span className={"me-dot" + (online && synced ? "" : " off")}><span className="face">{faceOf(me)}</span></span>
               </summary>
               <div className="menupanel">
                 <strong>{me.name}</strong>
@@ -1274,6 +1328,35 @@ function App() {
             ))}
           </nav>
           {msg && !modal && <p role="status">{msg}</p>}
+          {me && synced && !latest("profile", id)?.data?.path && !nudged && (
+            <article className="pad selfie">
+              <span className="face big">📸</span>
+              <div>
+                <strong>Add your selfie, sailor!</strong>
+                <small>So the crew knows which bear to wave at on the pool deck. It shows up everywhere your name does.</small>
+              </div>
+              <div className="tools">
+                <button
+                  className="primary fit"
+                  disabled={locked}
+                  onClick={() =>
+                    edit("profile", latest("profile", id) || { kind: "profile", id: "profile:" + id, data: {} })
+                  }
+                >
+                  <Camera /> Add selfie
+                </button>
+                <button
+                  className="ghost fit"
+                  onClick={() => {
+                    local.setItem("selfieLater:" + id, String(Date.now()));
+                    setSelfieTick(1);
+                  }}
+                >
+                  Later
+                </button>
+              </div>
+            </article>
+          )}
           {list("notice")
             .slice(0, 1)
             .map((r) => (
@@ -1423,7 +1506,7 @@ function App() {
                       return (
                         <button key={m.id} className="crewcard" onClick={() => openPerson(m.id)}>
                           <span className="avatar">
-                            {prof.path ? <Photo path={prof.path} alt={m.name} /> : <b>{m.name[0]}</b>}
+                            {faceOf(m)}
                           </span>
                           <span className="who">
                             <strong>
@@ -1464,10 +1547,11 @@ function App() {
                       </button>
                       <article className="pad profile">
                         <span className="avatar big">
-                          {prof.path ? <Photo path={prof.path} alt={m.name} /> : <b>{m.name[0]}</b>}
+                          {faceOf(m)}
                         </span>
                         <div>
                           <h2>{isMe ? "My week" : m.name + "'s week"}</h2>
+                          {isMe && <small className="hint">Tap ✏️ to change a plan, 🗑 or Leave to drop it, or + Add plan on any day.</small>}
                           <small>{m.cabin ? "Cabin " + m.cabin : "Cabin TBA"}</small>
                           {prof.bio && <p>{prof.bio}</p>}
                           {st?.data.title && (
@@ -1509,20 +1593,45 @@ function App() {
                                           {headline(e.data)}
                                           {answerOf(m.id, e) === "Maybe" ? " · Maybe" : ""}
                                         </strong>
-                                        {!imIn && (
-                                          <button
-                                            className="ghost fit"
-                                            disabled={locked}
-                                            onClick={() =>
-                                              save(
-                                                "reply",
-                                                { answer: "In", title: e.data.title },
-                                                "reply:" + id + ":" + e.id,
-                                              )
-                                            }
-                                          >
-                                            <Plus /> Join
-                                          </button>
+                                        {isMe ? (
+                                          <div className="tools">
+                                            {mine(e) && (
+                                              <button aria-label="Edit plan" disabled={locked} onClick={() => edit("event", e)}>
+                                                <Pencil />
+                                              </button>
+                                            )}
+                                            {e.owner === id ? (
+                                              <button aria-label="Delete plan" disabled={locked} onClick={() => removeRow(e)}>
+                                                <Trash2 />
+                                              </button>
+                                            ) : (
+                                              <button
+                                                className="ghost fit"
+                                                disabled={locked}
+                                                onClick={() =>
+                                                  save("reply", { answer: "Pass", title: e.data.title }, "reply:" + id + ":" + e.id)
+                                                }
+                                              >
+                                                Leave
+                                              </button>
+                                            )}
+                                          </div>
+                                        ) : (
+                                          !imIn && (
+                                            <button
+                                              className="ghost fit"
+                                              disabled={locked}
+                                              onClick={() =>
+                                                save(
+                                                  "reply",
+                                                  { answer: "In", title: e.data.title },
+                                                  "reply:" + id + ":" + e.id,
+                                                )
+                                              }
+                                            >
+                                              <Plus /> Join
+                                            </button>
+                                          )
                                         )}
                                       </div>
                                       {e.data.notes && <p>{e.data.notes}</p>}
@@ -1532,6 +1641,15 @@ function App() {
                                 })
                               ) : (
                                 <p className="quiet">Nothing planned{isMe ? " yet" : ""}.</p>
+                              )}
+                              {isMe && (
+                                <button
+                                  className="ghost fit addplan"
+                                  disabled={locked}
+                                  onClick={() => edit("event", null, { day: i })}
+                                >
+                                  <Plus /> Add plan
+                                </button>
                               )}
                             </section>
                           );
@@ -1905,7 +2023,7 @@ function App() {
                 <div className="people">
                   {crewList.map((m) => (
                     <button key={m.id} onClick={() => openPerson(m.id)} title={"See " + m.name + "'s week"}>
-                      <b>{m.name[0]}</b>
+                      <span className="face">{faceOf(m)}</span>
                       {m.name}
                     </button>
                   ))}

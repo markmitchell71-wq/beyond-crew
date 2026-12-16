@@ -1230,3 +1230,22 @@ html[data-theme=dark] article.spotlight.spotlight.spotlight{border-color:#24506a
   linear-gradient(165deg,#0f3442 0%,#16264a 60%,#2a2040 100%)}
 html[data-theme=dark] .spotlight > b:first-child{background:#7ff0e4;color:#0b2233}
 html[data-theme=dark] .spotlight::after{opacity:.22}
+
+/* Selfie faces + prompt */
+.face{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;overflow:hidden}
+.face img,.avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.me-dot .face{width:100%;height:100%}
+.people .face{flex:none;width:42px;height:42px;margin:0 auto 7px}
+.people .face b{width:100%;height:100%;margin:0}
+@media (max-width:670px){.people .face{width:37px;height:37px}}
+.selfie{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:12px 0;border:1px solid #f6c7d8;background:linear-gradient(120deg,#fff0f6,#eef4ff)}
+.selfie .face.big{width:52px;height:52px;font-size:26px;background:#fff;flex:none}
+.selfie > div:nth-child(2){flex:1 1 220px;display:grid;gap:3px}
+.selfie small{color:#4a5f75}
+.selfie .tools{display:flex;gap:8px}
+html[data-theme=dark] .selfie{background:linear-gradient(120deg,#33213a,#16264a);border-color:#5a3a5c}
+html[data-theme=dark] .selfie small{color:#c7d3e0}
+html[data-theme=dark] .selfie .face.big{background:#0f2336}
+.addplan{margin:6px 0 4px 0}
+.profile .hint{display:block;margin-top:4px;color:#2b6f6a}
+html[data-theme=dark] .profile .hint{color:#7ff0e4}
