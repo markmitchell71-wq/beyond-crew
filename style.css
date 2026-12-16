@@ -1167,7 +1167,7 @@ html[data-theme=dark] .jet{border-color:#1f9e96}
 .bowl:hover{transform:translateY(-1px)}
 .bowl .ball{width:40px;height:26px;flex:none;animation:spin 6s ease-in-out infinite}
 @keyframes spin{0%,70%,100%{transform:rotate(-18deg)}80%{transform:rotate(14deg)}90%{transform:rotate(-26deg)}}
-.bowl span{display:grid;line-height:1.2}
+.bowl > span{display:grid;line-height:1.2}
 .bowl b{font-size:14px;color:#fff}
 .bowl small{font-size:12px;color:#ffd36e}
 html[data-theme=dark] .hero .bowl b{color:#fff}
@@ -1189,3 +1189,23 @@ html[data-theme=dark] .danger{color:#ff8fb1}
 html[data-theme=dark] .credits{border-color:#24405c;color:#8ea6bb}
 @media (max-width:670px){.hero .bowl .xl{display:none}}
 .bowl b,.bowl small{white-space:nowrap}
+/* Touch screens of any size (phones, landscape phones, foldables, iPads) */
+@media (pointer:coarse){
+  input,select,textarea{font-size:16px!important}
+  button,select,summary,.ghost,.fit{min-height:44px}
+  .chipname,.poll .option .label{min-height:0}
+  .jetlinks a,.actions a,.refs a,.shoreLink,.title a{display:inline-flex;align-items:center;min-height:44px}
+}
+@media (pointer:coarse){aside a,.spotlight a,.intro a{display:inline-flex;align-items:center;min-height:44px}}
+/* Tablets: tab spacing, teaser vs cabin chips, crew cards */
+@media (max-width:820px){
+  nav{gap:2px}
+  nav button{padding:14px 12px!important;font-size:15px}
+}
+@media (min-width:671px) and (max-width:1100px){
+  .hero .bowl{padding:6px 14px 6px 8px}
+  .hero .bowl small{display:none}
+  .hero .manifest{max-width:calc(100% - 230px)}
+}
+.crewcard{justify-content:flex-start}
+.hero .bowl b{white-space:nowrap;display:block}
