@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 420">
+<defs>
+<linearGradient id="sea" x2="0" y2="1"><stop stop-color="#00adaf"/><stop offset="1" stop-color="#006a91"/></linearGradient>
+<linearGradient id="fade"><stop stop-color="#a1eeeb"/><stop offset=".37" stop-color="#a1eeeb" stop-opacity="0"/></linearGradient>
+<pattern id="windows" width="13" height="10" patternUnits="userSpaceOnUse"><rect width="13" height="10" fill="#f9f5df"/><rect width="11" height="7" fill="#174765"/><path d="M0 5h11" stroke="#70acbb"/></pattern>
+<pattern id="dots" width="12" height="8" patternUnits="userSpaceOnUse"><circle r="1.6" cx="4" cy="4" fill="#fff3d7"/></pattern>
+</defs>
+<rect width="920" height="420" fill="#a1eeeb"/>
+<circle cx="666" cy="191" r="155" fill="#ffe598"/>
+<path fill="#fff8de" d="M290 120q40-8 65-5 19-30 46-9 24-3 35 9l94 5M770 85l51-6q11-15 29-10 38-37 64 4l30 12M430 166l160-10 110 10"/>
+<path d="M350 277l60-58 40 9 70-38 90 32 110-18 35 20 59-40 20 1 68-70 30 7v200H230" fill="#55c2bf"/>
+<path d="M645 282l90-43 43 5 74-55 24 6 44-45v152" fill="#148d94"/>
+<path d="M741 277l83-24 67-45 29 5v77" fill="#07637a"/>
+<path fill="url(#sea)" d="M0 278H920V420H0z"/>
+<g fill="none" stroke="#123d5b" stroke-width="3" stroke-linecap="round"><path d="M463 62q12 0 18 9 1-10 13-14M510 89q8-2 15 4 4-8 12-9M802 127q10-1 16 7 3-10 11-11"/></g>
+<g transform="translate(296 3) rotate(-4 270 250)">
+<path d="M78 260l24-67h33v-15h238v-14h81l10 18h40v78" fill="#ffffef"/>
+<path d="M182 181l-9-42h73l-9 42" fill="#09304d"/><path d="M190 144l39 32m3-32-39 32" stroke="#fff" stroke-width="8"/>
+<g fill="#fffef3"><circle cx="270" cy="166" r="13"/><circle cx="352" cy="158" r="14"/><circle cx="316" cy="167" r="9"/></g>
+<path d="M402 174v-53m-11 21h24m-19-11h14" stroke="#163758" stroke-width="3"/>
+<path d="M107 196h383l-9 63H81z" fill="url(#windows)"/>
+<path d="M122 190h382l14 9H114" fill="#123859"/>
+<path d="M385 186h116l10 10H389" fill="#fff"/>
+<path d="M455 199h58l-12 14h-47" fill="#082b49"/>
+<path d="M74 255h400l54-17 42 4-52 64H95z" fill="#fffcef"/>
+<path d="M68 265l368-3 135-20-42 59q-5 10-27 10H111z" fill="#092f52"/>
+<path d="M95 270h352l84-12-12 19-397 12z" fill="url(#dots)"/>
+<path d="M299 198v68m40-68v68m-49-41h61v10h-61z" stroke="#f87734" stroke-width="6" fill="#ffaf51"/>
+<path d="M120 260h165m70 0h76" stroke="#ff8b32" stroke-width="8" stroke-dasharray="28 5"/>
+<text x="430" y="293" fill="white" font-size="8" font-family="Arial" letter-spacing="1">CELEBRITY BEYOND</text></g>
+<path fill="#c7fff3" d="M105 346l300-24 45 3 243-9-365 30 65-10M656 315l122-12 30-12-9 7 58-4-83 17M497 373l231-21-104 15 28 1M790 391l130-19v9M860 319l60-6v5"/>
+<path fill="#00ccbf" d="M310 416l217-38-75 19 160-18-130 32M702 341l218-18v11M680 418l240-27v29"/>
+<rect width="920" height="420" fill="url(#fade)"/>
+</svg>
