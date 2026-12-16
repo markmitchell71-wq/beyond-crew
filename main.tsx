@@ -832,7 +832,6 @@ function App() {
     "Checklist",
     "Board",
     "Photos",
-    "Expenses",
     "Feedback",
     "Updates",
     ...(admin ? ["Admin"] : []),
