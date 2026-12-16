@@ -942,7 +942,7 @@ dialog summary{cursor:pointer}
 p.note{background:#fff6dc;border-radius:10px;padding:8px 12px}
 
 .manifest{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px;max-width:100%}
-.manifest span{display:inline-flex;align-items:center;gap:7px;background:rgba(255,255,255,.82);backdrop-filter:blur(6px);border-radius:999px;padding:7px 14px 7px 10px;font-size:14px;font-weight:600;box-shadow:0 2px 10px rgba(16,53,79,.12)}
+.manifest > span{display:inline-flex;align-items:center;gap:7px;background:rgba(255,255,255,.82);backdrop-filter:blur(6px);border-radius:999px;padding:7px 14px 7px 10px;font-size:14px;font-weight:600;box-shadow:0 2px 10px rgba(16,53,79,.12)}
 .manifest svg{width:16px;height:16px;color:#934ca5}
 .manifest b{font-weight:800;letter-spacing:.02em}
 .manifest b:after{content:"·";margin-left:7px;font-weight:400;opacity:.5}
@@ -954,3 +954,69 @@ p.note{background:#fff6dc;border-radius:10px;padding:8px 12px}
 }
 .tagline{margin:-10px 0 16px;font-size:clamp(17px,2vw,22px);font-weight:750;font-style:italic;color:#934ca5;letter-spacing:-.01em}
 @media (max-width:670px){.tagline{font-size:16px;margin:-8px 0 12px}}
+/* ---- Crew tab ---- */
+.chipname{background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;text-decoration:underline;text-decoration-color:rgba(147,76,165,.45);text-underline-offset:3px}
+.chipname:hover{color:#934ca5}
+.mebar strong{display:inline-flex;align-items:center;gap:8px}
+.mebar svg{width:16px;height:16px;color:#934ca5}
+.crewgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:12px 0 20px}
+.crewcard{display:flex;gap:14px;align-items:flex-start;text-align:left;background:#fff;border:1px solid #dde8ee;border-radius:18px;padding:16px;cursor:pointer;font:inherit;color:inherit;transition:box-shadow .15s,transform .15s}
+.crewcard:hover{box-shadow:0 6px 20px rgba(16,53,79,.12);transform:translateY(-1px)}
+.crewcard .who{display:grid;gap:3px}
+.crewcard em{font-size:14px;color:#934ca5}
+.avatar{flex:none;width:56px;height:56px;border-radius:50%;overflow:hidden;background:linear-gradient(135deg,#a1eeeb,#d9c2e3);display:grid;place-items:center}
+.avatar b{font-size:24px;color:#10354f}
+.avatar img{width:100%;height:100%;object-fit:cover}
+.avatar p{font-size:9px;margin:0}
+.avatar.big{width:96px;height:96px}
+.avatar.big b{font-size:40px}
+.profile{display:flex;gap:18px;align-items:center}
+.profile h2{margin:0 0 4px}
+.at{color:#0e8f8a;font-weight:600}
+.back{margin:0 0 10px}
+.quiet{color:#7f97a6;margin:0}
+.meetup{display:inline-flex;align-items:center;gap:6px;color:#934ca5;font-weight:600}
+.meetup svg{width:14px;height:14px}
+fieldset.notify{border:1px solid #dde8ee;border-radius:12px;padding:10px 14px;display:grid;gap:6px}
+fieldset.notify legend{display:inline-flex;gap:6px;align-items:center;font-weight:700;padding:0 6px}
+fieldset.notify legend svg{width:16px;height:16px}
+fieldset.notify .picks{display:flex;flex-wrap:wrap;gap:6px 14px;padding-left:22px}
+/* ---- Board: polls, looks ---- */
+.boardtabs{margin:4px 0 12px}
+.poll{display:grid;gap:8px;margin-top:10px}
+.poll .option{position:relative;overflow:hidden;display:flex;justify-content:space-between;gap:10px;align-items:center;text-align:left;border:1px solid #dde8ee;border-radius:12px;padding:10px 12px;background:#fff;font:inherit;color:inherit;cursor:pointer}
+.poll .option.on{border-color:#934ca5}
+.poll .bar{position:absolute;inset:0 auto 0 0;background:#efe3f4;z-index:0;transition:width .3s}
+.poll .label,.poll .count{position:relative;z-index:1}
+.poll .label{font-weight:650}
+.poll .count{font-size:13px;color:#5b7385}
+.theme{color:#934ca5;font-weight:650}
+/* ---- Feedback upvotes ---- */
+.upvote{display:inline-flex;align-items:center;gap:6px;border:1px solid #dde8ee;border-radius:999px;padding:5px 12px;background:#fff;font:inherit;font-weight:700;cursor:pointer;color:#10354f}
+.upvote svg{width:15px;height:15px}
+.upvote.on{background:#934ca5;border-color:#934ca5;color:#fff}
+.upvote.on svg{color:#fff}
+/* ---- Captain's dashboard ---- */
+.dash{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:0 0 16px}
+.dash .tile{display:grid;gap:4px;text-align:left;border:1px solid #dde8ee;border-radius:16px;padding:14px;background:linear-gradient(135deg,#fff,#f2fbfa);font:inherit;color:#10354f;cursor:pointer}
+.dash .tile:hover{border-color:#0e8f8a}
+.dash .tile small{color:#5b7385}
+.dash .tile strong{font-size:20px}
+.manifest .chipnames{display:inline;background:none;padding:0;box-shadow:none;backdrop-filter:none;border-radius:0;font-weight:600}
+.manifest .chipname,.manifest .chipname:hover{background:none!important;border:0!important;padding:0!important;box-shadow:none!important;font-weight:600;min-height:0;height:auto}
+.people button{all:unset;cursor:pointer;display:grid;justify-items:center;gap:4px;font-size:14px;overflow-wrap:anywhere}
+.people button:hover b{outline:2px solid #934ca5}
+.day > .quiet{padding:6px 24px 14px}
+.people button:nth-child(2) b{background:#ffc29e}
+.people button:nth-child(3) b{background:#c7c0fb}
+.people button:nth-child(4) b{background:#ffe28f}
+.people button:nth-child(5n) b{background:#abd9ff}
+.manifest .chipnames{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.dash .tile{justify-items:start;text-align:left;align-content:start}
+fieldset.notify label{padding:4px 0;border:0;gap:8px;text-decoration:none;color:inherit;justify-content:flex-start}
+fieldset.notify label:has(:checked){text-decoration:none;color:inherit;font-weight:650}
+fieldset.notify input[type=radio],fieldset.notify input[type=checkbox]{width:18px;height:18px;margin:0}
+dialog label:has(input[name=renotify]){text-decoration:none;color:inherit;border:0}
+.dash .tile > *{justify-self:start;text-align:left;width:100%}
+.mebar .between{flex-wrap:wrap;gap:10px}
+@media (max-width:670px){.mebar .between strong{width:100%}.crewgrid{grid-template-columns:1fr}}

@@ -19,7 +19,7 @@ create policy members on public.crew for select to authenticated using(public.on
 create table public.trip (
  id text primary key check(length(id) between 1 and 160),
  owner uuid not null default auth.uid() references public.crew(id),
- kind text not null check(kind in ('day','event','reply','post','task','mine','cost','photo','notice','cover','cabin','feedback')),
+ kind text not null check(kind in ('day','event','reply','post','task','mine','cost','photo','notice','cover','cabin','feedback','profile','status','poll','vote','outfit','upvote')),
  data jsonb not null check(jsonb_typeof(data)='object' and octet_length(data::text)<16384),
  changed timestamptz not null default now(),
  check(case when kind in ('reply','mine') then starts_with(id,kind||':'||owner::text||':') else starts_with(id,kind||':') end)
@@ -42,3 +42,11 @@ create policy see_photos on storage.objects for select to authenticated using(bu
 create policy upload_photos on storage.objects for insert to authenticated with check(bucket_id='crew' and public.on_trip() and split_part(name,'/',1)=auth.uid()::text);
 create policy remove_photos on storage.objects for delete to authenticated using(bucket_id='crew' and public.on_trip() and (public.on_trip(true) or split_part(name,'/',1)=auth.uid()::text));
 alter publication supabase_realtime add table public.trip,public.crew;
+create table public.notify_log (
+ id bigint generated always as identity primary key,
+ sender uuid not null references public.crew(id) on delete cascade,
+ plan text, mode text, count int not null default 0,
+ sent_at timestamptz not null default now()
+);
+alter table public.notify_log enable row level security;
+revoke all on public.notify_log from anon, authenticated;

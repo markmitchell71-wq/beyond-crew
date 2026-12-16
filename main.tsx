@@ -16,9 +16,16 @@ import {
   Waves,
   Pencil,
   BedDouble,
+  Users,
+  ThumbsUp,
+  Mail,
+  ArrowLeft,
+  Camera,
+  Navigation,
+  Sparkles,
 } from "lucide-react";
 import { days, tasks, source } from "./data";
-import { Fun, guide } from "./fun";
+import { Fun, guide, TripPrep, partyThemes } from "./fun";
 import { balances } from "./money.mjs";
 import "./style.css";
 const demo = import.meta.env.MODE === "demo";
@@ -266,7 +273,9 @@ function App() {
     [members, A] = useState<any[]>(demoCrew),
     [rows, R] = useState<any[]>(demo ? read("preview2") || example : []),
     [shoreDay, pickShore] = useState(demo ? 4 : 2),
-    [tab, T] = useState(demo ? "Excursions" : "Itinerary"),
+    [tab, T] = useState("On the Ship"),
+    [person, P] = useState(""),
+    [board, BV] = useState(0),
     [modal, M] = useState<any>(null),
     [msg, S] = useState(""),
     [online, O] = useState(navigator.onLine),
@@ -278,14 +287,33 @@ function App() {
   const dialog = useRef<HTMLDialogElement>(null);
   const me = members.find((x) => x.id === id),
     admin = me?.admin;
+  const crewList = members.filter((m) => m.active !== false);
   const cabins = Object.entries(
-    members
-      .filter((m) => m.active !== false && m.cabin)
-      .reduce((a: Record<string, string[]>, m) => {
-        (a[m.cabin] = a[m.cabin] || []).push(m.name);
+    crewList
+      .filter((m) => m.cabin)
+      .reduce((a: Record<string, any[]>, m) => {
+        (a[m.cabin] = a[m.cabin] || []).push(m);
         return a;
       }, {}),
   ).sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true }));
+  const latest = (kind: string, uid: string) =>
+    rows
+      .filter((r) => r.kind === kind && r.owner === uid)
+      .sort((a, b) => b.changed.localeCompare(a.changed))[0];
+  const answerOf = (uid: string, ev: any) =>
+    rows.find((r) => r.id === "reply:" + uid + ":" + ev.id)?.data.answer;
+  const goingTo = (uid: string, ev: any) => {
+    const a = answerOf(uid, ev);
+    return a === "In" || a === "Maybe" || (ev.owner === uid && a !== "Pass");
+  };
+  const openPerson = (uid: string) => {
+    P(uid);
+    T("Crew");
+    S("");
+    setTimeout(() => document.querySelector("nav")?.scrollIntoView(), 0);
+  };
+  const joinNames = (xs: string[]) =>
+    xs.length > 1 ? xs.slice(0, -1).join(", ") + " & " + xs.at(-1) : xs[0] || "";
   const name = (uid: string) =>
     members.find((x) => x.id === uid)?.name || "Former member";
   const get = (k: string) => rows.find((x) => x.id === k);
@@ -310,7 +338,7 @@ function App() {
         R([]);
         I("");
         M(null);
-        T("Itinerary");
+        T("On the Ship");
         Y(false);
       } else if (s?.user) {
         S("");
@@ -355,7 +383,7 @@ function App() {
       if (!a.data.some((p) => p.id === id && p.active)) {
         Y(false);
         M(null);
-        T("Itinerary");
+        T("On the Ship");
         A([]);
         R([]);
         local.removeItem("sailing");
@@ -414,8 +442,9 @@ function App() {
     data: any,
     k = kind + ":" + uuid(),
     remove = false,
+    quiet = false,
   ) {
-    if (locked) return;
+    if (locked) return false;
     B(true);
     S("");
     try {
@@ -449,14 +478,16 @@ function App() {
           admin
         )
           await db!.from("trip").delete().eq("id", "cover:1");
-        if (remove && kind === "photo")
+        if (remove && ["photo", "outfit", "profile"].includes(kind) && old?.data?.path)
           await db!.storage.from("crew").remove([old.data.path]);
         await refresh.current();
       }
       M(null);
-      S(remove ? "Removed." : "Saved.");
+      if (!quiet) S(remove ? "Removed." : "Saved.");
+      return true;
     } catch (e) {
       S(e instanceof Error ? e.message : "Could not save.");
+      return false;
     } finally {
       B(false);
     }
@@ -475,8 +506,22 @@ function App() {
       d.split = f.getAll("split");
       if (!d.split.length) return S("Choose at least one person.");
     }
-    if (kind === "photo") {
-      const file = f.get("file") as File;
+    const file = f.get("file") as File | null;
+    const hasFile = !!file && file.size > 0;
+    if (kind === "poll") {
+      d.options = v("options")
+        .split("\n")
+        .map((x) => x.trim())
+        .filter(Boolean)
+        .slice(0, 8);
+      if (d.options.length < 2) return S("Add at least two options, one per line.");
+    }
+    if (["outfit", "profile"].includes(kind) && !hasFile) {
+      delete d.file;
+      if (modal.data?.path) d.path = modal.data.path;
+    }
+    if (kind === "photo" || (["outfit", "profile"].includes(kind) && hasFile)) {
+      if (!file) return S("Choose a photo.");
       if (
         !["image/jpeg", "image/webp", "image/png"].includes(file.type) ||
         file.size > (demo ? 1500000 : 8388608)
@@ -509,7 +554,43 @@ function App() {
     if (kind === "cabin" && Number(v("paid")) > Number(v("fare")))
       return S("Paid total exceeds fare.");
     if (kind === "event") d.day = Number(v("day"));
-    await save(kind, d, k);
+    let notifyMode = "";
+    if (kind === "event" && f.has("meetup")) {
+      d.meetup = true;
+      if (!k) {
+        const who = v("notifyMode") === "some" ? f.getAll("notify").map(String) : "all";
+        d.notified = who;
+        if (who === "all" || who.length) notifyMode = "new";
+      } else {
+        d.notified = modal.data?.notified || [];
+        if (f.has("renotify")) notifyMode = "update";
+      }
+    }
+    delete d.notifyMode;
+    delete d.notify;
+    delete d.renotify;
+    const key = k || kind + ":" + uuid();
+    const ok = await save(kind, d, key, false, !!notifyMode);
+    if (ok && notifyMode) await notify(key, notifyMode);
+  }
+  async function notify(planId: string, mode: string) {
+    if (demo || !db) {
+      S("Saved. Emails are sent from the live site only.");
+      return;
+    }
+    S("Saved. Sending emails…");
+    const { data, error } = await db.functions.invoke("notify", {
+      body: { id: planId, mode },
+    });
+    let m = data?.message;
+    if (error) {
+      try {
+        m = (await (error as any).context.json()).error;
+      } catch {
+        m = "Saved, but the emails could not be sent.";
+      }
+    }
+    S(m || "Saved.");
   }
   const schedule = days.map(([w, n, p, t], i) => ({
     w,
@@ -539,7 +620,11 @@ function App() {
     guide,
   ].join("\n");
   const changes = rows
-    .filter((r) => r.changed > seen && !["cabin", "mine"].includes(r.kind))
+    .filter(
+      (r) =>
+        r.changed > seen &&
+        !["cabin", "mine", "profile", "status", "vote", "upvote"].includes(r.kind),
+    )
     .sort((a, b) => b.changed.localeCompare(a.changed));
   const paid = balances(
     members.map((m) => m.id),
@@ -575,8 +660,13 @@ function App() {
             <button
               aria-label="Remove"
               disabled={locked}
-              onClick={() => {
-                if (confirm("Remove this item?")) save(r.kind, {}, r.id, true);
+              onClick={async () => {
+                if (!confirm("Remove this item?")) return;
+                const n = r.data.notified;
+                if (r.kind === "event" && r.data.meetup && (n === "all" || n?.length) &&
+                  confirm("Email the crew that this meetup is cancelled?"))
+                  await notify(r.id, "cancel");
+                save(r.kind, {}, r.id, true);
               }}
             >
               <Trash2 />
@@ -605,8 +695,82 @@ function App() {
         </>
       )}
       {r.kind === "feedback" && (
-        <small>
-          {r.data.type || "Idea"} · {r.data.status || "Open"}
+        <div className="between">
+          <small>
+            {r.data.type || "Idea"} · {r.data.status || "Open"}
+          </small>
+          {(() => {
+            const k = "upvote:" + r.id + ":" + id;
+            const voters = new Set(
+              rows.filter((x) => x.kind === "upvote" && x.data.feedback === r.id).map((x) => x.owner),
+            );
+            const mineUp = !!get(k);
+            return (
+              <button
+                className={"upvote" + (mineUp ? " on" : "")}
+                aria-pressed={mineUp}
+                disabled={locked}
+                title={[...voters].map(name).join(", ")}
+                onClick={() =>
+                  mineUp
+                    ? save("upvote", {}, k, true, true)
+                    : save("upvote", { feedback: r.id }, k, false, true)
+                }
+              >
+                <ThumbsUp /> {voters.size}
+              </button>
+            );
+          })()}
+        </div>
+      )}
+      {r.kind === "poll" &&
+        (() => {
+          const votes = new Map<string, number>();
+          rows
+            .filter((x) => x.kind === "vote" && x.data.poll === r.id)
+            .sort((a, b) => a.changed.localeCompare(b.changed))
+            .forEach((x) => votes.set(x.owner, x.data.choice));
+          const total = votes.size;
+          const myKey = "vote:" + r.id + ":" + id;
+          return (
+            <div className="poll">
+              {(r.data.options || []).map((o: string, i: number) => {
+                const who = [...votes].filter(([, c]) => c === i).map(([u]) => u);
+                const pct = total ? Math.round((who.length / total) * 100) : 0;
+                const mineVote = votes.get(id) === i;
+                return (
+                  <button
+                    key={i}
+                    className={"option" + (mineVote ? " on" : "")}
+                    disabled={locked}
+                    onClick={() =>
+                      save("vote", { poll: r.id, choice: i, title: r.data.title }, myKey, false, true)
+                    }
+                  >
+                    <span className="bar" style={{ width: pct + "%" }} />
+                    <span className="label">
+                      {mineVote ? "✓ " : ""}
+                      {o}
+                    </span>
+                    <span className="count">
+                      {who.length} {who.length ? "· " + joinNames(who.map(name)) : ""}
+                    </span>
+                  </button>
+                );
+              })}
+              <small>{total} vote{total === 1 ? "" : "s"} · tap to vote or change</small>
+            </div>
+          );
+        })()}
+      {r.kind === "outfit" && (
+        <>
+          <small className="theme">{r.data.theme}</small>
+          {r.data.path && <Photo path={r.data.path} alt={r.data.title} />}
+        </>
+      )}
+      {r.kind === "event" && r.data.meetup && (
+        <small className="meetup">
+          <Sparkles /> Meetup posted by {name(r.owner)}
         </small>
       )}
       {r.kind === "cost" && (
@@ -657,9 +821,10 @@ function App() {
   const d = modal?.data || {},
     kind = modal?.kind;
   const tabs = [
+    "On the Ship",
     "Itinerary",
+    "Crew",
     "Excursions",
-    "Things to do",
     "Checklist",
     "Board",
     "Photos",
@@ -714,9 +879,14 @@ function App() {
               <span key={c}>
                 <BedDouble />
                 <b>{c}</b>
-                {names.length > 1
-                  ? names.slice(0, -1).join(", ") + " & " + names.at(-1)
-                  : names[0]}
+                {names.map((m: any, j: number) => (
+                  <span key={m.id} className="chipnames">
+                    {j ? (j === names.length - 1 ? " & " : ", ") : ""}
+                    <button className="chipname" onClick={() => openPerson(m.id)}>
+                      {m.name}
+                    </button>
+                  </span>
+                ))}
               </span>
             ))}
           </div>
@@ -728,9 +898,14 @@ function App() {
             <span key={c}>
               <BedDouble />
               <b>{c}</b>
-              {names.length > 1
-                ? names.slice(0, -1).join(", ") + " & " + names.at(-1)
-                : names[0]}
+              {names.map((m: any, j: number) => (
+                <span key={m.id} className="chipnames">
+                  {j ? (j === names.length - 1 ? " & " : ", ") : ""}
+                  <button className="chipname" onClick={() => openPerson(m.id)}>
+                    {m.name}
+                  </button>
+                </span>
+              ))}
             </span>
           ))}
         </div>
@@ -805,7 +980,7 @@ function App() {
                   value={id}
                   onChange={(e) => {
                     I(e.target.value);
-                    T("Itinerary");
+                    T("On the Ship");
                     S("");
                   }}
                 >
@@ -837,6 +1012,7 @@ function App() {
                 className={tab === t ? "selected" : ""}
                 onClick={() => {
                   T(t);
+                  P("");
                   S("");
                 }}
               >
@@ -932,6 +1108,182 @@ function App() {
                   </p>
                 </>
               )}
+              {tab === "Crew" && !person && (
+                <>
+                  <div className="title">
+                    <h2>Our crew</h2>
+                    <button
+                      className="primary"
+                      disabled={locked}
+                      onClick={() => edit("event", null, { meetup: true, day: Math.min(Math.max(-delta, 0), 7) })}
+                    >
+                      <Plus />
+                      New meetup
+                    </button>
+                  </div>
+                  <article className="pad mebar">
+                    <div className="between">
+                      <strong>
+                        <Navigation /> {latest("status", id)?.data.title ? "You're at: " + latest("status", id).data.title : "Where are you?"}
+                      </strong>
+                      <div className="tools crewtools">
+                        <button
+                          className="ghost fit"
+                          disabled={locked}
+                          onClick={() =>
+                            edit("status", latest("status", id) || { kind: "status", id: "status:" + id, data: {} })
+                          }
+                        >
+                          I'm at…
+                        </button>
+                        {latest("status", id) && (
+                          <button
+                            className="ghost fit"
+                            disabled={locked}
+                            onClick={() => save("status", {}, latest("status", id).id, true, true)}
+                          >
+                            Clear
+                          </button>
+                        )}
+                        <button
+                          className="ghost fit"
+                          disabled={locked}
+                          onClick={() =>
+                            edit("profile", latest("profile", id) || { kind: "profile", id: "profile:" + id, data: {} })
+                          }
+                        >
+                          <Camera /> My profile
+                        </button>
+                        <button className="ghost fit" onClick={() => openPerson(id)}>
+                          My week
+                        </button>
+                      </div>
+                    </div>
+                    <small>Phones barely work at sea. Share where to find you, like "Sunset Bar till 7".</small>
+                  </article>
+                  <div className="crewgrid">
+                    {crewList.map((m) => {
+                      const prof = latest("profile", m.id)?.data || {};
+                      const st = latest("status", m.id);
+                      const mine = list("event").filter((e) => goingTo(m.id, e));
+                      const mates = crewList.filter((x) => x.cabin && x.cabin === m.cabin && x.id !== m.id);
+                      return (
+                        <button key={m.id} className="crewcard" onClick={() => openPerson(m.id)}>
+                          <span className="avatar">
+                            {prof.path ? <Photo path={prof.path} alt={m.name} /> : <b>{m.name[0]}</b>}
+                          </span>
+                          <span className="who">
+                            <strong>
+                              {m.name}
+                              {m.admin ? " ⚓" : ""}
+                            </strong>
+                            <small>
+                              {m.cabin ? "Cabin " + m.cabin : "Cabin TBA"}
+                              {mates.length ? " with " + joinNames(mates.map((x) => x.name)) : ""}
+                            </small>
+                            {prof.bio && <em>{prof.bio}</em>}
+                            {st?.data.title && (
+                              <small className="at">
+                                📍 {st.data.title} · {stamp(st.changed)}
+                              </small>
+                            )}
+                            <small>
+                              {mine.length} plan{mine.length === 1 ? "" : "s"} this week
+                            </small>
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
+              {tab === "Crew" && person &&
+                (() => {
+                  const m = members.find((x) => x.id === person);
+                  if (!m) return <p>Crew member not found.</p>;
+                  const prof = latest("profile", m.id)?.data || {};
+                  const st = latest("status", m.id);
+                  const isMe = m.id === id;
+                  return (
+                    <>
+                      <button className="ghost fit back" onClick={() => P("")}>
+                        <ArrowLeft /> All crew
+                      </button>
+                      <article className="pad profile">
+                        <span className="avatar big">
+                          {prof.path ? <Photo path={prof.path} alt={m.name} /> : <b>{m.name[0]}</b>}
+                        </span>
+                        <div>
+                          <h2>{isMe ? "My week" : m.name + "'s week"}</h2>
+                          <small>{m.cabin ? "Cabin " + m.cabin : "Cabin TBA"}</small>
+                          {prof.bio && <p>{prof.bio}</p>}
+                          {st?.data.title && (
+                            <p className="at">
+                              📍 {st.data.title} · {stamp(st.changed)}
+                            </p>
+                          )}
+                        </div>
+                      </article>
+                      <article>
+                        {schedule.map((a, i) => {
+                          const plans = events(i).filter((e) => goingTo(m.id, e));
+                          return (
+                            <section key={i} className="day">
+                              <div className="row">
+                                <div className="date">
+                                  {a.w}
+                                  <strong>{i + 14}</strong>
+                                </div>
+                                <div className="pin">{a.port ? <MapPin /> : <Waves />}</div>
+                                <div className="info">
+                                  <strong>{a.title}</strong>
+                                  <small>{a.time}</small>
+                                </div>
+                              </div>
+                              {plans.length ? (
+                                plans.map((e) => {
+                                  const going = crewList
+                                    .filter((x) => goingTo(x.id, e))
+                                    .map((x) => x.name + (answerOf(x.id, e) === "Maybe" ? " (maybe)" : ""));
+                                  const imIn = goingTo(id, e) && answerOf(id, e) !== "Maybe";
+                                  return (
+                                    <div className="entry" key={e.id}>
+                                      <div className="between">
+                                        <strong>
+                                          {headline(e.data)}
+                                          {answerOf(m.id, e) === "Maybe" ? " · Maybe" : ""}
+                                        </strong>
+                                        {!imIn && (
+                                          <button
+                                            className="ghost fit"
+                                            disabled={locked}
+                                            onClick={() =>
+                                              save(
+                                                "reply",
+                                                { answer: "In", title: e.data.title },
+                                                "reply:" + id + ":" + e.id,
+                                              )
+                                            }
+                                          >
+                                            <Plus /> Join
+                                          </button>
+                                        )}
+                                      </div>
+                                      {e.data.notes && <p>{e.data.notes}</p>}
+                                      <small>Going: {joinNames(going)}</small>
+                                    </div>
+                                  );
+                                })
+                              ) : (
+                                <p className="quiet">Nothing planned{isMe ? " yet" : ""}.</p>
+                              )}
+                            </section>
+                          );
+                        })}
+                      </article>
+                    </>
+                  );
+                })()}
               {tab === "Excursions" && (
                 <Excursions
                   day={shoreDay}
@@ -944,7 +1296,7 @@ function App() {
                   add={(data) => edit("event", null, data)}
                 />
               )}
-              {tab === "Things to do" && (
+              {tab === "On the Ship" && (
                 <Fun
                   values={Object.fromEntries(
                     list("event").map((r) => [
@@ -1004,7 +1356,59 @@ function App() {
                   </article>
                 </>
               )}
+              {tab === "Checklist" && <TripPrep />}
+              {tab === "Board" && (
+                <div className="filters boardtabs">
+                  {["Posts", "Polls", "Party looks"].map((n, i) => (
+                    <button key={n} aria-pressed={board === i} onClick={() => BV(i)}>
+                      {n}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {tab === "Board" && board === 1 && (
+                <>
+                  <div className="title">
+                    <h2>Polls</h2>
+                    <button className="primary" disabled={locked} onClick={() => edit("poll")}>
+                      <Plus />
+                      Poll
+                    </button>
+                  </div>
+                  <article>
+                    {list("poll").length ? (
+                      list("poll").map(item)
+                    ) : (
+                      <p className="pad">Settle it with a vote: which specialty dinner, which night, which look.</p>
+                    )}
+                  </article>
+                </>
+              )}
+              {tab === "Board" && board === 2 && (
+                <>
+                  <div className="title">
+                    <h2>Party looks</h2>
+                    <button className="primary" disabled={locked} onClick={() => edit("outfit")}>
+                      <Plus />
+                      Look
+                    </button>
+                  </div>
+                  <p>Post outfit ideas for each theme night and coordinate group looks.</p>
+                  {partyThemes
+                    .filter((t) => list("outfit").some((o) => o.data.theme === t))
+                    .map((t) => (
+                      <article key={t}>
+                        <h3 className="pad">{t}</h3>
+                        {list("outfit")
+                          .filter((o) => o.data.theme === t)
+                          .map(item)}
+                      </article>
+                    ))}
+                  {!list("outfit").length && <article className="pad">No looks yet. Be the first!</article>}
+                </>
+              )}
               {["Board", "Photos", "Expenses"].includes(tab) &&
+                !(tab === "Board" && board > 0) &&
                 (() => {
                   const k =
                     tab === "Board"
@@ -1079,8 +1483,8 @@ function App() {
                   </div>
                   <article className="pad">
                     <p>
-                      What's working, what's confusing, what's missing? Every
-                      idea helps.
+                      What's working, what's confusing, what's missing? Tap the
+                      thumbs-up on ideas you want next. Most votes rise to the top.
                     </p>
                     <small>
                       {list("feedback").filter((r) => r.data.status !== "Done")
@@ -1090,7 +1494,15 @@ function App() {
                   </article>
                   <article>
                     {list("feedback").length ? (
-                      list("feedback").map(item)
+                      list("feedback")
+                        .map((r) => ({
+                          r,
+                          n: new Set(
+                            rows.filter((x) => x.kind === "upvote" && x.data.feedback === r.id).map((x) => x.owner),
+                          ).size,
+                        }))
+                        .sort((a, b) => b.n - a.n)
+                        .map((x) => item(x.r))
                     ) : (
                       <p className="pad">No feedback yet.</p>
                     )}
@@ -1129,6 +1541,8 @@ function App() {
                                 event: "Plan",
                                 photo: "Photo",
                                 feedback: "Feedback",
+                                poll: "Poll",
+                                outfit: "Party look",
                               }[r.kind as "day"] ||
                               "Update"}{" "}
                             · {stamp(r.changed)}
@@ -1144,6 +1558,25 @@ function App() {
               {tab === "Admin" && admin && (
                 <>
                   <h2>Captain’s desk</h2>
+                  <div className="dash">
+                    {[
+                      ["Crew itineraries", crewList.length + " crew", () => { T("Crew"); P(""); }],
+                      ["Updates", changes.length + " new", () => T("Updates")],
+                      ["Crew plans", list("event").length + " plans", () => T("Itinerary")],
+                      ["Excursions", "Port days", () => T("Excursions")],
+                      ["On the Ship", "Parties & shows", () => T("On the Ship")],
+                      [
+                        "Feedback",
+                        list("feedback").filter((r) => !["Done", "Won't do"].includes(r.data.status)).length + " open",
+                        () => T("Feedback"),
+                      ],
+                    ].map(([t, n, go]: any) => (
+                      <button key={t} className="tile" onClick={go}>
+                        <small>{t}</small>
+                        <strong>{n}</strong>
+                      </button>
+                    ))}
+                  </div>
                   <article className="pad">
                     <h3>Manage the trip</h3>
                     <p>
@@ -1207,11 +1640,11 @@ function App() {
                   </figure>
                 )}
                 <div className="people">
-                  {members.map((m) => (
-                    <div key={m.id}>
+                  {crewList.map((m) => (
+                    <button key={m.id} onClick={() => openPerson(m.id)} title={"See " + m.name + "'s week"}>
                       <b>{m.name[0]}</b>
                       {m.name}
-                    </div>
+                    </button>
                   ))}
                 </div>
               </article>
@@ -1311,7 +1744,7 @@ function App() {
               modal && (
                 <form key={kind + (modal.id || "")} onSubmit={submit}>
                   <h2>
-                    {
+                    {kind === "event" && d.meetup ? (modal.id ? "Edit meetup" : "New meetup") : 
                       {
                         event: "Crew plan",
                         day: "Edit day",
@@ -1321,6 +1754,10 @@ function App() {
                         cost: "Expense I paid",
                         cabin: "My cabin",
                         feedback: "Share feedback",
+                        poll: "New poll",
+                        outfit: "Party look",
+                        profile: "My profile",
+                        status: "Where I'm at",
                       }[kind as "event"]
                     }
                   </h2>
@@ -1336,15 +1773,57 @@ function App() {
                       </select>
                     </>
                   )}
-                  {kind !== "cabin" && (
+                  {kind === "profile" && (
                     <>
-                      {kind === "day" ? "Destination" : "Title"}
+                      One-line bio
+                      <input
+                        name="bio"
+                        maxLength={90}
+                        placeholder="Here for the drag brunch and the White Party"
+                        defaultValue={d.bio}
+                      />
+                      Profile photo {d.path ? "(leave empty to keep current)" : ""}
+                      <input type="file" accept="image/png,image/jpeg,image/webp" name="file" />
+                    </>
+                  )}
+                  {!["cabin", "profile"].includes(kind) && (
+                    <>
+                      {kind === "day"
+                        ? "Destination"
+                        : kind === "poll"
+                          ? "Question"
+                          : kind === "status"
+                            ? "Where are you?"
+                            : "Title"}
                       <input
                         name="title"
                         required
                         maxLength={125}
                         defaultValue={d.title}
                       />
+                    </>
+                  )}
+                  {kind === "poll" && (
+                    <>
+                      Options (one per line)
+                      <textarea
+                        name="options"
+                        required
+                        defaultValue={(d.options || []).join("\n")}
+                        placeholder={"Tuscan Grille\nLe Voyage\nEden"}
+                      />
+                    </>
+                  )}
+                  {kind === "outfit" && (
+                    <>
+                      Theme night
+                      <select name="theme" defaultValue={d.theme || partyThemes[0]}>
+                        {partyThemes.map((t) => (
+                          <option key={t}>{t}</option>
+                        ))}
+                      </select>
+                      Photo (optional{d.path ? ", leave empty to keep current" : ""})
+                      <input type="file" accept="image/png,image/jpeg,image/webp" name="file" />
                     </>
                   )}
                   {kind === "day" && (
@@ -1394,7 +1873,7 @@ function App() {
                       )}
                     </>
                   )}
-                  {["event", "post", "notice", "feedback"].includes(kind) && (
+                  {["event", "post", "notice", "feedback", "outfit"].includes(kind) && (
                     <>
                       Notes
                       <textarea
@@ -1404,7 +1883,7 @@ function App() {
                       />
                     </>
                   )}
-                  {["event", "post", "notice", "day"].includes(kind) && (
+                  {["event", "post", "notice", "day", "outfit"].includes(kind) && (
                     <>
                       Link
                       <input
@@ -1413,6 +1892,37 @@ function App() {
                         placeholder="https://"
                         defaultValue={d.link}
                       />
+                    </>
+                  )}
+                  {kind === "event" && d.meetup && (
+                    <>
+                      <input type="hidden" name="meetup" value="1" />
+                      {!modal.id ? (
+                        <fieldset className="notify">
+                          <legend>
+                            <Mail /> Email the crew
+                          </legend>
+                          <label>
+                            <input type="radio" name="notifyMode" value="all" defaultChecked /> Everyone
+                          </label>
+                          <label>
+                            <input type="radio" name="notifyMode" value="some" /> Just these people:
+                          </label>
+                          <div className="picks">
+                            {crewList
+                              .filter((m) => m.id !== id)
+                              .map((m) => (
+                                <label key={m.id}>
+                                  <input type="checkbox" name="notify" value={m.id} /> {m.name}
+                                </label>
+                              ))}
+                          </div>
+                        </fieldset>
+                      ) : (
+                        <label>
+                          <input type="checkbox" name="renotify" /> Email the same people about this change
+                        </label>
+                      )}
                     </>
                   )}
                   {kind === "cost" && (

@@ -75,6 +75,15 @@ await assert.rejects(
 await login(a);
 assert.equal(await count(), 7);
 await sql(`update trip set data='{"status":"Done"}' where id='feedback:1'`);
+// new kinds: anyone on the crew can post polls, votes, looks, profiles, statuses
+await login(b);
+await sql(`insert into trip(id,kind,data) values ('poll:1','poll','{"options":["a","b"]}'),('vote:poll:1:${b}','vote','{"poll":"poll:1","choice":1}'),('outfit:1','outfit','{}'),('profile:${b}','profile','{}'),('status:${b}','status','{}'),('upvote:feedback:1:${b}','upvote','{}')`);
+await assert.rejects(sql(`update trip set data='{}' where id='profile:${a}'`).then(async()=>{ if(Number((await db.query("select count(*) n from trip where id='profile:${a}'")).rows[0].n)) throw 0; throw 1; }));
+await sql(`update trip set data='{"choice":0}' where id='vote:poll:1:${b}'`);
+await login(c);
+assert.equal(await count(), 0);
+await assert.rejects(sql("select * from notify_log"));
+await login(a);
 await sql("set role anon");
 await assert.rejects(sql("select * from trip"));
 await assert.rejects(sql("select * from crew"));

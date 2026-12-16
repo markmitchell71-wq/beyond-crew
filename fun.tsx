@@ -209,7 +209,7 @@ export function Fun({
         {refs(23, 57, 45)}
       </div>
       <div className="filters">
-        {["Parties", "Shows & dining", "Crew ideas", "Trip prep"].map(
+        {["Parties", "Shows & dining", "Crew ideas"].map(
           (n, i) => (
             <button key={n} aria-pressed={view === i} onClick={() => V(i)}>
               {
@@ -217,7 +217,6 @@ export function Fun({
                   <PartyPopper key="p" />,
                   <Ticket key="s" />,
                   <Compass key="c" />,
-                  <BookOpen key="b" />,
                 ][i]
               }
               {n}
@@ -225,42 +224,6 @@ export function Fun({
           ),
         )}
       </div>
-      {view === 3 ? (
-        <>
-          <article className="pad">
-            <h3>First, find your Celebrity booking number</h3>
-            <p>
-              Use it to browse extras. Online check-in opens December 31, 2026.
-              Finish check-in and advance purchases by February 11, 2027.
-            </p>
-            {refs(53, 54, 42, 43, 44, 45)}
-            <p>
-              Roommates, compare drinks together. Online purchases apply the
-              same package to both roommates, plus a 20% service fee.
-            </p>
-            {refs(9, 40)}
-            <p>
-              Watch for the entertainment preview and terminal details about 30
-              days before sailing. For charter booking help, call{" "}
-              <a href="tel:+18442789746">844-278-9746</a>.
-            </p>
-            {refs(16, 5, 37)}
-          </article>
-          <h3>All 37 VACAYA guide sections</h3>
-          {Object.entries({
-            "Getting there": [2, 39, 7, 4, 5, 26, 35, 3],
-            "What to pack": [15, 19, 20, 27, 38],
-            "Fun & community": [23, 16, 6, 22, 28, 69, 30, 34, 13, 29, 33],
-            "Onboard essentials": [8, 9, 10, 11, 14, 17, 18, 12, 24, 25, 31],
-            "Help & updates": [21, 32, 77, 36, 37],
-          }).map(([n, ids]) => (
-            <article key={n} className="pad">
-              <h3>{n}</h3>
-              {refs(...ids)}
-            </article>
-          ))}
-        </>
-      ) : (
         <>
           {view === 1 && (
             <p>
@@ -322,11 +285,52 @@ export function Fun({
             );
           })}
         </>
-      )}
       <p>
         Dates and prices may change. See the{" "}
         <a href={guide}>official VACAYA Get Ready guide</a> for updates.
       </p>
+    </section>
+  );
+}
+
+export const partyThemes = parties.map(([d, n]) => "Feb " + d + " · " + n);
+export function TripPrep() {
+  return (
+    <section className="fun">
+        <>
+          <article className="pad">
+            <h3>First, find your Celebrity booking number</h3>
+            <p>
+              Use it to browse extras. Online check-in opens December 31, 2026.
+              Finish check-in and advance purchases by February 11, 2027.
+            </p>
+            {refs(53, 54, 42, 43, 44, 45)}
+            <p>
+              Roommates, compare drinks together. Online purchases apply the
+              same package to both roommates, plus a 20% service fee.
+            </p>
+            {refs(9, 40)}
+            <p>
+              Watch for the entertainment preview and terminal details about 30
+              days before sailing. For charter booking help, call{" "}
+              <a href="tel:+18442789746">844-278-9746</a>.
+            </p>
+            {refs(16, 5, 37)}
+          </article>
+          <h3>All 37 VACAYA guide sections</h3>
+          {Object.entries({
+            "Getting there": [2, 39, 7, 4, 5, 26, 35, 3],
+            "What to pack": [15, 19, 20, 27, 38],
+            "Fun & community": [23, 16, 6, 22, 28, 69, 30, 34, 13, 29, 33],
+            "Onboard essentials": [8, 9, 10, 11, 14, 17, 18, 12, 24, 25, 31],
+            "Help & updates": [21, 32, 77, 36, 37],
+          }).map(([n, ids]) => (
+            <article key={n} className="pad">
+              <h3>{n}</h3>
+              {refs(...ids)}
+            </article>
+          ))}
+        </>
     </section>
   );
 }
