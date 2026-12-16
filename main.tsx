@@ -38,6 +38,33 @@ const url = import.meta.env.VITE_SUPABASE_URL,
   key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 const db = !demo && url && key ? createClient(url, key) : null;
 
+const SITE_NAMES: Record<string, string> = {
+  "myvacaya.com": "VACAYA",
+  "getready.myvacaya.com": "VACAYA guide",
+  "celebritycruises.com": "Celebrity Cruises",
+  "mailchi.mp": "VACAYA email",
+  "youtube.com": "YouTube",
+  "youtu.be": "YouTube",
+  "instagram.com": "Instagram",
+  "facebook.com": "Facebook",
+  "google.com": "Google",
+  "docs.google.com": "Google Doc",
+  "tripadvisor.com": "Tripadvisor",
+  "viator.com": "Viator",
+};
+function linkName(d: any) {
+  if (d.linkLabel?.trim()) return d.linkLabel.trim();
+  try {
+    const host = new URL(d.link).hostname.replace(/^www\./, "");
+    const hit = Object.keys(SITE_NAMES).find((k) => host === k || host.endsWith("." + k));
+    if (hit) return SITE_NAMES[host] || SITE_NAMES[hit];
+    const base = host.split(".").slice(-2, -1)[0] || host;
+    return base.charAt(0).toUpperCase() + base.slice(1);
+  } catch {
+    return "Open link";
+  }
+}
+
 function SourceCheck({ onReload }: { onReload: () => Promise<void> }) {
   const [res, setRes] = useState<any[] | null>(null);
   const [busy, setBusy] = useState("");
@@ -786,8 +813,8 @@ function App() {
       </div>
       {r.data.notes && <p>{r.data.notes}</p>}
       {safe(r.data.link) && (
-        <a href={r.data.link} target="_blank" rel="noreferrer">
-          Details & booking
+        <a href={r.data.link} target="_blank" rel="noreferrer" className="itemlink">
+          {linkName(r.data)} ↗
         </a>
       )}
       {r.kind === "photo" && (
@@ -2100,6 +2127,13 @@ function App() {
                         name="link"
                         placeholder="https://"
                         defaultValue={d.link}
+                      />
+                      Link name (optional)
+                      <input
+                        name="linkLabel"
+                        maxLength={40}
+                        placeholder="e.g. VACAYA party schedule"
+                        defaultValue={d.linkLabel}
                       />
                     </>
                   )}
