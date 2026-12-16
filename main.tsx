@@ -23,6 +23,11 @@ import {
   Camera,
   Navigation,
   Sparkles,
+  Moon,
+  Heart,
+  LogOut,
+  KeyRound,
+  RefreshCw,
 } from "lucide-react";
 import { days, tasks, source } from "./data";
 import { Fun, guide, TripPrep, partyThemes } from "./fun";
@@ -32,6 +37,93 @@ const demo = import.meta.env.MODE === "demo";
 const url = import.meta.env.VITE_SUPABASE_URL,
   key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 const db = !demo && url && key ? createClient(url, key) : null;
+
+function SourceCheck({ onReload }: { onReload: () => Promise<void> }) {
+  const [res, setRes] = useState<any[] | null>(null);
+  const [busy, setBusy] = useState("");
+  const [note, setNote] = useState("");
+  const run = async (action: string) => {
+    if (!db) return setNote("Checks run on the live site only.");
+    setBusy(action);
+    setNote("");
+    const { data, error } = await db.functions.invoke("vacaya-check", { body: { action } });
+    setBusy("");
+    if (error) {
+      let t = "Could not reach the checker.";
+      try {
+        t = (await (error as any).context.json()).error || t;
+      } catch {}
+      return setNote(t);
+    }
+    setRes(data.sources);
+    if (data.message) setNote(data.message);
+  };
+  useEffect(() => {
+    run("status");
+  }, []);
+  const when = (t: string) =>
+    t ? new Date(t).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "never";
+  return (
+    <article className="pad sources">
+      <h3>Keep the trip current</h3>
+      <p>
+        Checks VACAYA's trip pages for changes to the schedule, parties or guide since the last
+        check. Anything new is listed here so you can update the itinerary or plans.
+      </p>
+      <div className="tools crewtools">
+        <button className="primary" disabled={!!busy} onClick={() => run("check")}>
+          <RefreshCw />
+          {busy === "check" ? "Checking…" : "Check VACAYA for changes"}
+        </button>
+        <button
+          className="ghost fit"
+          disabled={!!busy}
+          onClick={async () => {
+            setBusy("reload");
+            await onReload();
+            setBusy("");
+            setNote("Crew plans, RSVPs and posts reloaded.");
+          }}
+        >
+          {busy === "reload" ? "Reloading…" : "Reload crew data"}
+        </button>
+      </div>
+      {note && <p className="note">{note}</p>}
+      {res?.map((s) => (
+        <div className="entry" key={s.url}>
+          <div className="between">
+            <strong>
+              <a href={s.url} target="_blank" rel="noreferrer">
+                {s.name}
+              </a>
+            </strong>
+            <small className={"pill " + s.status}>
+              {{ changed: "Changed", same: "No changes", first: "Baseline saved", error: "Couldn't load", new: "Not checked yet" }[s.status as "same"] || s.status}
+            </small>
+          </div>
+          <small>
+            Checked {when(s.checked_at)}
+            {s.changed_at ? " · last change seen " + when(s.changed_at) : ""}
+          </small>
+          {!!s.added?.length && (
+            <ul className="diff add">
+              {s.added.map((x: string, i: number) => (
+                <li key={i}>{x}</li>
+              ))}
+            </ul>
+          )}
+          {!!s.removed?.length && (
+            <ul className="diff del">
+              {s.removed.map((x: string, i: number) => (
+                <li key={i}>{x}</li>
+              ))}
+            </ul>
+          )}
+        </div>
+      ))}
+    </article>
+  );
+}
 
 function CrewDesk({ onChange }: { onChange: () => void }) {
   const [crew, setCrew] = useState<any[] | null>(null);
@@ -270,6 +362,20 @@ const Photo = ({ path, alt }: { path: string; alt: string }) => {
 function App() {
   const [sending, setSending] = useState(false);
   const [needPw, NP] = useState(false);
+  const [theme, setTheme] = useState<string>(() => {
+    try {
+      return localStorage.getItem("theme") || "light";
+    } catch {
+      return "light";
+    }
+  });
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#0b1726" : "#cfe8ff");
+    try {
+      localStorage.setItem("theme", theme);
+    } catch {}
+  }, [theme]);
   const [hasPw, HP] = useState(false);
   const [id, I] = useState(demo ? "0" : ""),
     [members, A] = useState<any[]>(demoCrew),
@@ -830,6 +936,7 @@ function App() {
     "Crew",
     "Excursions",
     "Checklist",
+    "Trip Info",
     "Board",
     "Photos",
     "Feedback",
@@ -843,12 +950,52 @@ function App() {
           <Anchor />
           Beyond Crew
         </strong>
-        {me && (
-          <button className="primary" onClick={() => edit("share")}>
-            <Share2 />
-            Share trip
+        <div className="headtools">
+          <button
+            className="iconbtn"
+            aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+            title={theme === "dark" ? "Light mode" : "Dark mode"}
+            onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+          >
+            {theme === "dark" ? <Sun /> : <Moon />}
           </button>
-        )}
+          {me && (
+            <button className="primary sharebtn" aria-label="Share trip" onClick={() => edit("share")}>
+              <Share2 />
+              <span>Share trip</span>
+            </button>
+          )}
+          {me && !demo && (
+            <details className="menu">
+              <summary aria-label="Account menu">
+                <span className={"me-dot" + (online && synced ? "" : " off")}>{me.name[0]}</span>
+              </summary>
+              <div className="menupanel">
+                <strong>{me.name}</strong>
+                <small>{online && synced ? "Connected" : "Offline · saved itinerary only"}</small>
+                <button
+                  onClick={(e) => {
+                    (e.currentTarget.closest("details") as HTMLDetailsElement).open = false;
+                    openPerson(id);
+                  }}
+                >
+                  <CalendarDays /> My week
+                </button>
+                <button
+                  onClick={(e) => {
+                    (e.currentTarget.closest("details") as HTMLDetailsElement).open = false;
+                    NP(true);
+                  }}
+                >
+                  <KeyRound /> Change password
+                </button>
+                <button onClick={() => db!.auth.signOut({ scope: "local" })}>
+                  <LogOut /> Sign out
+                </button>
+              </div>
+            </details>
+          )}
+        </div>
       </header>
       <section className="hero">
         <b className="tag">
@@ -860,8 +1007,19 @@ function App() {
           Ahoy!
         </h1>
         <p className="tagline">Bears, Beaches &amp; Bon Voyage</p>
+        <img className="cupid" src="./cupid-bear.svg" alt="" aria-hidden="true" />
+        <span className="hearts" aria-hidden="true">
+          <i>♥</i>
+          <i>♥</i>
+          <i>♥</i>
+          <i>♥</i>
+          <i>♥</i>
+        </span>
         <div className="line">
           <Ship /> Celebrity Beyond · Caribbean
+        </div>
+        <div className="line vline">
+          <Heart /> Sailing away on Valentine's Day
         </div>
         <div className="line">
           <CalendarDays /> February 14–21, 2027
@@ -1040,20 +1198,7 @@ function App() {
                 </select>
               </>
             ) : (
-              <>
-                <span>
-                  {me.name} ·{" "}
-                  {online && synced
-                    ? "Connected"
-                    : "Saved itinerary only · read only"}
-                </span>
-                <button className="ghost fit" onClick={() => NP(true)}>
-                  Change password
-                </button>
-                <button onClick={() => db!.auth.signOut({ scope: "local" })}>
-                  Sign out
-                </button>
-              </>
+              !(online && synced) && <span className="offline">Offline · showing the saved itinerary (read only)</span>
             )}
           </div>
           <nav>
@@ -1103,7 +1248,10 @@ function App() {
                             {a.port ? <MapPin /> : <Waves />}
                           </div>
                           <div className="info">
-                            <strong>{a.title}</strong>
+                            <strong>
+                                {a.title}
+                                {i === 0 && <span className="vday">♥ Valentine's Day</span>}
+                              </strong>
                             <small>{a.port}</small>
                             <small>{a.time}</small>
                             {i >= 2 && i <= 4 && a.title === days[i][1] && (
@@ -1287,7 +1435,10 @@ function App() {
                                 </div>
                                 <div className="pin">{a.port ? <MapPin /> : <Waves />}</div>
                                 <div className="info">
-                                  <strong>{a.title}</strong>
+                                  <strong>
+                                {a.title}
+                                {i === 0 && <span className="vday">♥ Valentine's Day</span>}
+                              </strong>
                                   <small>{a.time}</small>
                                 </div>
                               </div>
@@ -1407,7 +1558,13 @@ function App() {
                   </article>
                 </>
               )}
-              {tab === "Checklist" && <TripPrep />}
+              {tab === "Trip Info" && (
+                <>
+                  <h2>Trip info</h2>
+                  <p>Booking, check-in, packages and the VACAYA guide, all in one place.</p>
+                  <TripPrep />
+                </>
+              )}
               {tab === "Board" && (
                 <div className="filters boardtabs">
                   {["Posts", "Polls", "Party looks"].map((n, i) => (
@@ -1609,6 +1766,7 @@ function App() {
               {tab === "Admin" && admin && (
                 <>
                   <h2>Captain’s desk</h2>
+                  <SourceCheck onReload={() => refresh.current()} />
                   <div className="dash">
                     {[
                       ["Crew itineraries", crewList.length + " crew", () => { T("Crew"); P(""); }],
