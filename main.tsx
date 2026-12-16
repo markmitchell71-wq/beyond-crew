@@ -24,6 +24,155 @@ const demo = import.meta.env.MODE === "demo";
 const url = import.meta.env.VITE_SUPABASE_URL,
   key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 const db = !demo && url && key ? createClient(url, key) : null;
+
+function CrewDesk({ onChange }: { onChange: () => void }) {
+  const [crew, setCrew] = useState<any[] | null>(null);
+  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [renaming, setRenaming] = useState("");
+  const call = async (body: any) => {
+    if (!db) {
+      setMsg("Crew management works on the live site only.");
+      return null;
+    }
+    setBusy(true);
+    setMsg("");
+    try {
+      const { data, error } = await db.functions.invoke("crew-admin", { body });
+      if (error) {
+        let text = "Could not reach the crew service.";
+        try {
+          text = (await (error as any).context.json()).error || text;
+        } catch {}
+        setMsg(text);
+        return null;
+      }
+      if (data?.message) setMsg(data.message);
+      return data;
+    } finally {
+      setBusy(false);
+    }
+  };
+  const load = async () => {
+    const d = await call({ action: "list" });
+    if (d?.crew) setCrew(d.crew);
+  };
+  const act = async (body: any) => {
+    const d = await call(body);
+    if (d?.ok) {
+      await load();
+      onChange();
+    }
+    return d;
+  };
+  useEffect(() => {
+    load();
+  }, []);
+  const when = (t: string | null) =>
+    t ? new Date(t).toLocaleDateString([], { month: "short", day: "numeric" }) : "";
+  return (
+    <article className="pad">
+      <h3>Crew access</h3>
+      <form
+        className="crewinvite"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          const f = new FormData(e.currentTarget);
+          const form = e.currentTarget;
+          const d = await act({
+            action: "invite",
+            name: String(f.get("name") || ""),
+            email: String(f.get("email") || ""),
+          });
+          if (d?.ok) form.reset();
+        }}
+      >
+        <strong>Invite a crew member</strong>
+        First name
+        <input name="name" required maxLength={40} placeholder="Chris" />
+        Email
+        <input name="email" type="email" required placeholder="chris@example.com" />
+        <button className="primary" disabled={busy}>
+          <Plus />
+          Send invitation
+        </button>
+      </form>
+      {msg && <p className="note">{msg}</p>}
+      {!crew ? (
+        <p>{busy ? "Loading crew…" : "Crew list unavailable."}</p>
+      ) : (
+        crew.map((m) => (
+          <div className="entry" key={m.id}>
+            <div className="between">
+              {renaming === m.id ? (
+                <form
+                  className="rename"
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    const n = String(new FormData(e.currentTarget).get("name") || "");
+                    const d = await act({ action: "rename", id: m.id, name: n });
+                    if (d?.ok) setRenaming("");
+                  }}
+                >
+                  <input name="name" defaultValue={m.name} maxLength={40} required />
+                  <button className="ghost fit" disabled={busy}>Save</button>
+                  <button type="button" className="ghost fit" onClick={() => setRenaming("")}>Cancel</button>
+                </form>
+              ) : (
+                <strong>
+                  {m.name}
+                  {m.admin ? " · Organizer" : ""}
+                </strong>
+              )}
+              <small>
+                {!m.active
+                  ? "⏸ Paused"
+                  : m.joined
+                    ? "✅ Joined" + (m.last ? " · last seen " + when(m.last) : "")
+                    : "✉️ Invited " + when(m.invited) + " · not joined yet"}
+              </small>
+            </div>
+            <small>{m.email}</small>
+            {!m.admin && (
+              <div className="tools crewtools">
+                <button className="ghost fit" disabled={busy} onClick={() => setRenaming(m.id)}>
+                  Rename
+                </button>
+                {!m.joined && m.active && (
+                  <button className="ghost fit" disabled={busy} onClick={() => act({ action: "resend", id: m.id })}>
+                    Resend invite
+                  </button>
+                )}
+                <button
+                  className="ghost fit"
+                  disabled={busy}
+                  onClick={() => act({ action: m.active ? "pause" : "resume", id: m.id })}
+                >
+                  {m.active ? "Pause access" : "Restore access"}
+                </button>
+                {!m.joined && (
+                  <button
+                    className="ghost fit"
+                    disabled={busy}
+                    onClick={() => {
+                      if (confirm("Remove " + m.name + " from the crew?")) act({ action: "remove", id: m.id });
+                    }}
+                  >
+                    Remove
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        ))
+      )}
+      <p>
+        Paused crew keep their history but can't see the trip. Upload a photo under Photos to set
+        the crew picture.
+      </p>
+    </article>
+  );
+}
 const local = (() => {
   try {
     return window.localStorage;
@@ -995,19 +1144,7 @@ function App() {
                       Update cabin
                     </button>
                   </article>
-                  <article className="pad">
-                    <h3>Crew access</h3>
-                    {members.map((m) => (
-                      <p key={m.id}>
-                        {m.name} · {m.admin ? "Administrator" : "Member"}
-                      </p>
-                    ))}
-                    <p>
-                      Manage invitations and membership in the Supabase
-                      dashboard. Upload a photo under Photos to set the crew
-                      picture.
-                    </p>
-                  </article>
+                  <CrewDesk onChange={() => refresh.current()} />
                 </>
               )}
             </div>
