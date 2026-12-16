@@ -1162,3 +1162,17 @@ html[data-theme=dark] .outing .line,html[data-theme=dark] .outing .line svg{colo
 html[data-theme=dark] :is(.jetlinks a,.mahoDay li>strong){color:#7ff0e4}
 html[data-theme=dark] .mahoDay li{border-color:#24405c}
 html[data-theme=dark] .jet{border-color:#1f9e96}
+/* Super Bowl teaser */
+.bowl{position:relative;z-index:2;display:inline-flex;align-items:center;gap:12px;margin:12px 0 0 10px;padding:8px 16px 8px 10px;border-radius:999px;border:2px solid #fff;background:linear-gradient(135deg,#123a5c,#0b2a45);color:#fff;font:inherit;cursor:pointer;box-shadow:0 6px 18px rgba(11,42,69,.28);text-align:left;min-height:44px}
+.bowl:hover{transform:translateY(-1px)}
+.bowl .ball{width:40px;height:26px;flex:none;animation:spin 6s ease-in-out infinite}
+@keyframes spin{0%,70%,100%{transform:rotate(-18deg)}80%{transform:rotate(14deg)}90%{transform:rotate(-26deg)}}
+.bowl span{display:grid;line-height:1.2}
+.bowl b{font-size:14px;color:#fff}
+.bowl small{font-size:12px;color:#ffd36e}
+html[data-theme=dark] .hero .bowl b{color:#fff}
+html[data-theme=dark] .hero .bowl small{color:#ffd36e}
+.danger{color:#c42d5c}
+html[data-theme=dark] .danger{color:#ff8fb1}
+@media (max-width:670px){.bowl{margin:10px 0 0}}
+@media (prefers-reduced-motion: reduce){.bowl .ball{animation:none}}

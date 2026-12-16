@@ -288,17 +288,20 @@ function CrewDesk({ onChange }: { onChange: () => void }) {
                 >
                   {m.active ? "Pause access" : "Restore access"}
                 </button>
-                {!m.joined && (
-                  <button
-                    className="ghost fit"
-                    disabled={busy}
-                    onClick={() => {
-                      if (confirm("Remove " + m.name + " from the crew?")) act({ action: "remove", id: m.id });
-                    }}
-                  >
-                    Remove
-                  </button>
-                )}
+                <button
+                  className="ghost fit danger"
+                  disabled={busy}
+                  onClick={() => {
+                    if (
+                      confirm(
+                        "Delete " + m.name + "?\n\nThis removes their login, posts, RSVPs and photos for good. To keep their history, use Pause access instead.",
+                      )
+                    )
+                      act({ action: "remove", id: m.id });
+                  }}
+                >
+                  <Trash2 /> Delete
+                </button>
               </>
             )}
             </div>
@@ -306,7 +309,7 @@ function CrewDesk({ onChange }: { onChange: () => void }) {
         ))
       )}
       <p>
-        Paused crew keep their history but can't see the trip. Upload a photo under Photos to set
+        Paused crew keep their history but can't see the trip. Delete removes a person and everything they posted. Upload a photo under Photos to set
         the crew picture.
       </p>
     </article>
@@ -1061,6 +1064,25 @@ function App() {
                 ? "On board"
                 : "Trip complete"}
         </div>
+        <button
+          className="bowl"
+          onClick={() => {
+            T("On the Ship");
+            P("");
+            setTimeout(() => document.querySelector(".fun")?.scrollIntoView({ behavior: "smooth" }), 50);
+          }}
+        >
+          <svg viewBox="0 0 64 40" aria-hidden="true" className="ball">
+            <ellipse cx="32" cy="20" rx="30" ry="17" fill="#8a4b22" />
+            <path d="M8 12 Q4 20 8 28 M56 12 Q60 20 56 28" stroke="#fff" strokeWidth="2.4" fill="none" />
+            <path d="M20 20 H44" stroke="#fff" strokeWidth="2.4" />
+            <path d="M24 16 V24 M28 16 V24 M32 16 V24 M36 16 V24 M40 16 V24" stroke="#fff" strokeWidth="2" />
+          </svg>
+          <span>
+            <b>Super Bowl LXI at sea</b>
+            <small>Feb 14 · 6:30 PM kickoff · Grand Plaza</small>
+          </span>
+        </button>
         {me && cabins.length > 0 && (
           <div className="manifest">
             {cabins.map(([c, names]) => (
