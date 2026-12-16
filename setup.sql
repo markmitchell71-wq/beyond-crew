@@ -3,7 +3,8 @@ create table public.crew (
  id uuid primary key references auth.users(id) on delete cascade,
  name text unique not null check(length(name) between 1 and 40),
  active boolean not null default true,
- admin boolean not null default false
+ admin boolean not null default false,
+ cabin text check (cabin is null or length(cabin) between 1 and 12)
 );
 alter table public.crew enable row level security;
 create function public.on_trip(is_admin boolean default false) returns boolean

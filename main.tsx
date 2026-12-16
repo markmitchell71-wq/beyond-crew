@@ -15,6 +15,7 @@ import {
   MapPin,
   Waves,
   Pencil,
+  BedDouble,
 } from "lucide-react";
 import { days, tasks, source } from "./data";
 import { Fun, guide } from "./fun";
@@ -83,6 +84,7 @@ function CrewDesk({ onChange }: { onChange: () => void }) {
             action: "invite",
             name: String(f.get("name") || ""),
             email: String(f.get("email") || ""),
+            cabin: String(f.get("cabin") || ""),
           });
           if (d?.ok) form.reset();
         }}
@@ -92,6 +94,8 @@ function CrewDesk({ onChange }: { onChange: () => void }) {
         <input name="name" required maxLength={40} placeholder="Chris" />
         Email
         <input name="email" type="email" required placeholder="chris@example.com" />
+        Cabin (optional)
+        <input name="cabin" maxLength={12} placeholder="9123" />
         <button className="primary" disabled={busy}>
           <Plus />
           Send invitation
@@ -109,12 +113,18 @@ function CrewDesk({ onChange }: { onChange: () => void }) {
                   className="rename"
                   onSubmit={async (e) => {
                     e.preventDefault();
-                    const n = String(new FormData(e.currentTarget).get("name") || "");
-                    const d = await act({ action: "rename", id: m.id, name: n });
+                    const f = new FormData(e.currentTarget);
+                    const d = await act({
+                      action: "update",
+                      id: m.id,
+                      name: String(f.get("name") || ""),
+                      cabin: String(f.get("cabin") || ""),
+                    });
                     if (d?.ok) setRenaming("");
                   }}
                 >
-                  <input name="name" defaultValue={m.name} maxLength={40} required />
+                  <input name="name" defaultValue={m.name} maxLength={40} required aria-label="Name" />
+                  <input name="cabin" defaultValue={m.cabin || ""} maxLength={12} placeholder="Cabin" aria-label="Cabin" />
                   <button className="ghost fit" disabled={busy}>Save</button>
                   <button type="button" className="ghost fit" onClick={() => setRenaming("")}>Cancel</button>
                 </form>
@@ -122,6 +132,7 @@ function CrewDesk({ onChange }: { onChange: () => void }) {
                 <strong>
                   {m.name}
                   {m.admin ? " · Organizer" : ""}
+                  {m.cabin ? " · Cabin " + m.cabin : ""}
                 </strong>
               )}
               <small>
@@ -133,11 +144,12 @@ function CrewDesk({ onChange }: { onChange: () => void }) {
               </small>
             </div>
             <small>{m.email}</small>
+            <div className="tools crewtools">
+              <button className="ghost fit" disabled={busy} onClick={() => setRenaming(m.id)}>
+                Edit name & cabin
+              </button>
             {!m.admin && (
-              <div className="tools crewtools">
-                <button className="ghost fit" disabled={busy} onClick={() => setRenaming(m.id)}>
-                  Rename
-                </button>
+              <>
                 {!m.joined && m.active && (
                   <button className="ghost fit" disabled={busy} onClick={() => act({ action: "resend", id: m.id })}>
                     Resend invite
@@ -161,8 +173,9 @@ function CrewDesk({ onChange }: { onChange: () => void }) {
                     Remove
                   </button>
                 )}
-              </div>
+              </>
             )}
+            </div>
           </div>
         ))
       )}
@@ -203,6 +216,8 @@ const demoCrew = demo
       id: String(i),
       name,
       admin: i === 0,
+      active: true,
+      cabin: ["9123", "9123", "9140", "9140", "10211"][i],
     }))
   : [];
 const example = demo
@@ -263,6 +278,14 @@ function App() {
   const dialog = useRef<HTMLDialogElement>(null);
   const me = members.find((x) => x.id === id),
     admin = me?.admin;
+  const cabins = Object.entries(
+    members
+      .filter((m) => m.active !== false && m.cabin)
+      .reduce((a: Record<string, string[]>, m) => {
+        (a[m.cabin] = a[m.cabin] || []).push(m.name);
+        return a;
+      }, {}),
+  ).sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true }));
   const name = (uid: string) =>
     members.find((x) => x.id === uid)?.name || "Former member";
   const get = (k: string) => rows.find((x) => x.id === k);
@@ -664,12 +687,12 @@ function App() {
           <span /> VACAYA • 2027
         </b>
         <h1>
-          Caribbean
+          Silver Foxes
           <br />
-          Cruise
+          at Sea
         </h1>
         <div className="line">
-          <Ship /> Celebrity Beyond
+          <Ship /> Celebrity Beyond · Caribbean
         </div>
         <div className="line">
           <CalendarDays /> February 14–21, 2027
@@ -684,7 +707,33 @@ function App() {
                 ? "On board"
                 : "Trip complete"}
         </div>
+        {me && cabins.length > 0 && (
+          <div className="manifest">
+            {cabins.map(([c, names]) => (
+              <span key={c}>
+                <BedDouble />
+                <b>{c}</b>
+                {names.length > 1
+                  ? names.slice(0, -1).join(", ") + " & " + names.at(-1)
+                  : names[0]}
+              </span>
+            ))}
+          </div>
+        )}
       </section>
+      {me && cabins.length > 0 && (
+        <div className="manifest out">
+          {cabins.map(([c, names]) => (
+            <span key={c}>
+              <BedDouble />
+              <b>{c}</b>
+              {names.length > 1
+                ? names.slice(0, -1).join(", ") + " & " + names.at(-1)
+                : names[0]}
+            </span>
+          ))}
+        </div>
+      )}
       {!me ? (
         <article className="pad login">
           <h2>Crew sign-in</h2>
