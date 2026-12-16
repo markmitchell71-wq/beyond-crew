@@ -687,10 +687,11 @@ function App() {
           <span /> VACAYA • 2027
         </b>
         <h1>
-          Silver Foxes
+          Daddies
           <br />
-          at Sea
+          Ahoy!
         </h1>
+        <p className="tagline">Bears, Beaches &amp; Bon Voyage</p>
         <div className="line">
           <Ship /> Celebrity Beyond · Caribbean
         </div>
