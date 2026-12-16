@@ -99,8 +99,8 @@ type Card = [number, string, string, number[], string?];
 const events: Card[] = [
   [
     14,
-    "Opening night at Le Grand Bistro",
-    "Le Grand Bistro • $75 plus 20% gratuity per person. Look under specialty dinners in Food. Leave time for halftime.",
+    "Valentine’s Dinner: Romance Is on the Menu",
+    "Le Grand Bistro becomes a Parisian bistro with a Valentine’s set menu (it replaces Le Petit Chef that night). $75 plus 20% gratuity per person. In the Celebrity app: Food › Specialty Dining Restaurants – Dinner › Le Grand Bistro. The Super Bowl halftime show plays on the big screen in the Grand Plaza, just outside.",
     [3, 45],
   ],
   [
@@ -120,7 +120,7 @@ const events: Card[] = [
   [
     19,
     "Drag brunch in Blu",
-    "Two seatings at $59 plus 20% gratuity each. Our pick is 11 AM so everyone has time to get to the roast.",
+    "VACAYA Drag Brunch, two seatings at $59 plus 20% gratuity per person. Book in the Celebrity app under Food › Specialty Dining Restaurants – Lunch › Blu, or use Reserve brunch. If it won’t book, call Celebrity at +1 844-278-9746. Our pick is 11 AM so everyone has time to get to the roast.",
     [52, 3],
     "11 AM or 1 PM",
   ],
@@ -173,7 +173,7 @@ const picks: Card[] = [
   [
     19,
     "Champagne on the veranda",
-    "The caviar and Veuve package is $200 plus a service fee. Look for the order form in the cabin and choose a time onboard.",
+    "The Caviar & Veuve Clicquot package is $200 plus a service fee. Fill in the order form waiting in your stateroom, pick a time and a spot on the ship, and hand it to your stateroom attendant. Any day works; this is our suggestion.",
     [11],
   ],
   [
@@ -227,9 +227,11 @@ export function Fun({
         <>
           {view === 1 && (
             <p>
-              Check live availability in Celebrity’s planner. VACAYA expects to
-              announce the full entertainment lineup about a month before
-              sailing.{" "}
+              Check live availability in Celebrity’s planner. Other specialty
+              restaurants (Tuscan Grille, Murano, Sushi on Five and more) can be
+              pre-purchased in the Celebrity app or website before sailing; a 20%
+              gratuity applies. VACAYA expects to announce the full entertainment
+              lineup about a month before sailing.{" "}
               <a href={guide + "#ENTERTAINMENTPREVIEW"}>Show updates</a>
             </p>
           )}
