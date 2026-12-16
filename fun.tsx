@@ -104,6 +104,13 @@ const events: Card[] = [
     [3, 45],
   ],
   [
+    14,
+    "Super Bowl LXI on the big screen",
+    "Kickoff is 6:30 PM Eastern, and this is the first Super Bowl ever played on Valentine’s Day. VACAYA is showing it on the big screen in the Grand Plaza, right outside Le Grand Bistro, so you can do the Valentine’s dinner and still catch halftime. Wear your team jersey.",
+    [16],
+    "6:30 PM kickoff",
+  ],
+  [
     15,
     "Sister Helen Holy’s bingo",
     "Pick a $49, $59 or $79 card package. In Celebrity, go to More, then Programming, then Gaming & Casino.",

@@ -1139,3 +1139,26 @@ html[data-theme=dark] .hero .tag{color:#10354f}
 @media (max-width:820px){
   .fun a,.spotlight a,aside a,.sources a{display:inline-block;padding:10px 0}
 }
+/* ---- Dark mode: fix washed-out highlighted boxes ---- */
+html[data-theme=dark] :is(.intro,.spotlight){background:linear-gradient(115deg,#123c47,#1d2a52);border:1px solid #24405c}
+html[data-theme=dark] :is(.intro,.spotlight) :is(h2,h3,p,strong){color:#eef5fb}
+html[data-theme=dark] :is(.intro,.spotlight) a{color:#7ff0e4}
+html[data-theme=dark] :is(.intro b,.kicker){color:#6fe8dc}
+html[data-theme=dark] :is(.stamp,.stamp b){color:#10354f}
+html[data-theme=dark] .shoreLink{color:#7ff0e4}
+html[data-theme=dark] .ports button{background:#173246;color:#e3edf6}
+html[data-theme=dark] .ports button small{color:#a9bdd0}
+html[data-theme=dark] .ports button[aria-pressed="true"]{background:#1f9e96;color:#04202c}
+html[data-theme=dark] .ports button[aria-pressed="true"] small{color:#04202c}
+html[data-theme=dark] .rates span{background:#1b3550;color:#e3edf6}
+html[data-theme=dark] .actions{border-color:#24405c}
+html[data-theme=dark] :is(.filters,.boardtabs) button[aria-pressed="true"]{background:#1f9e96;color:#04202c}
+html[data-theme=dark] :is(.filters,.boardtabs) button[aria-pressed="true"] svg{color:#04202c}
+html[data-theme=dark] .filters button{color:#e3edf6}
+html[data-theme=dark] .rsvp [aria-pressed="true"]{background:#1f9e96;color:#04202c}
+html[data-theme=dark] .rsvp button{background:#173246;color:#e3edf6;border-color:#24405c}
+html[data-theme=dark] .rsvp button[aria-pressed="true"]{background:#1f9e96;color:#04202c}
+html[data-theme=dark] .outing .line,html[data-theme=dark] .outing .line svg{color:#6fe8dc}
+html[data-theme=dark] :is(.jetlinks a,.mahoDay li>strong){color:#7ff0e4}
+html[data-theme=dark] .mahoDay li{border-color:#24405c}
+html[data-theme=dark] .jet{border-color:#1f9e96}
